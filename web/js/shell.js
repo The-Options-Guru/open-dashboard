@@ -294,6 +294,17 @@
     q.setAttribute("aria-label", "Help");
     q.setAttribute("data-help", "help-members-chat-and-discord");
     box.firstChild.appendChild(q);
+    // Not a member yet: where to join (server/about.py DISCORD_URL).
+    getJSON("/api/about").then(function (about) {
+      if (!about.discord) return;
+      var join = el("a", "od-button", "Join our Discord");
+      join.href = about.discord;
+      join.target = "_blank";
+      join.rel = "noopener";
+      join.style.textDecoration = "none";
+      join.style.marginLeft = "8px";
+      box.insertBefore(join, box.querySelector(".hint"));
+    }).catch(function () { /* no link */ });
     if (!license.signIn) return;
     var go = el("button", "od-button", "Sign in with Discord");
     go.type = "button";

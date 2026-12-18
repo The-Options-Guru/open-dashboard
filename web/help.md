@@ -30,7 +30,7 @@ The app shows data from your own accounts with data providers. It has nothing to
 
 Everything in Open Dashboard is free: every tab, the recorder, phone access and recording on another computer. Nothing needs a sign-in, except one thing: the **Chat** tab, which is our Discord server's members' channel inside the app.
 
-The member role in our Discord server comes with our Patreon membership. If you have it, sign in with Discord as below to open the Chat tab.
+Join our Discord at **discord.gg/r7a6vawX8c** (also on the About tab). The member role there comes with our Patreon membership at **patreon.com/cw/Options_Guru**, which also supports the project. If you have the role, sign in with Discord as below to open the Chat tab.
 
 ## Signing in
 

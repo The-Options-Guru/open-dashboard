@@ -119,17 +119,24 @@
     not_in_server: "Not signed in: your Discord account isn't in the server",
   };
 
-  // Where to support the project (server/about.py SUPPORT_URL).
-  function supportCard(url) {
+  // Where to support the project and join our Discord (server/about.py).
+  function supportCard(support, discord) {
     var card = el("div", "chart-card about-card");
     card.appendChild(el("p", null, "Open Dashboard is free, open source and built by one person. If it " +
-      "helps your trading, supporting it keeps it going: new connections, new tabs and fixes."));
-    var link = el("a", "od-button od-primary", "Support the project");
-    link.href = url;
-    link.target = "_blank";
-    link.rel = "noopener";
-    link.style.textDecoration = "none";
-    card.appendChild(link);
+      "helps your trading, supporting it keeps it going: new connections, new tabs and fixes. Our " +
+      "Discord is where to ask questions, share setups and hear about new versions."));
+    var bar = el("div", "about-bar");
+    [[support, "Support the project", true], [discord, "Join our Discord", false]].forEach(function (b) {
+      if (!b[0]) return;
+      var link = el("a", "od-button" + (b[2] ? " od-primary" : ""), b[1]);
+      link.href = b[0];
+      link.target = "_blank";
+      link.rel = "noopener";
+      link.style.textDecoration = "none";
+      link.style.marginRight = "8px";
+      bar.appendChild(link);
+    });
+    card.appendChild(bar);
     return card;
   }
 
@@ -677,7 +684,7 @@
       table.appendChild(discordRow(got[1]));
       intro.appendChild(table);
       panel.appendChild(intro);
-      if (about.support) panel.appendChild(supportCard(about.support));
+      if (about.support || about.discord) panel.appendChild(supportCard(about.support, about.discord));
       panel.appendChild(updatesCard());
       panel.appendChild(helpCard());
       panel.appendChild(removeCard(about));

@@ -36,8 +36,9 @@ also at http://127.0.0.1:8787/ in your browser while it runs, and with
 ## Free, and how to support it
 
 Everything is free: every tab, the recorder, watching from your phone and
-recording on another computer. If it helps you, the About tab has a link to
-support the project.
+recording on another computer. If it helps you, please support it on
+[Patreon](https://www.patreon.com/cw/Options_Guru), and come say hello in our
+[Discord](https://discord.gg/r7a6vawX8c).
 
 One tab needs a sign-in: **Chat**, our Discord server's members' channel
 inside the app. Members choose *Sign in with Discord* there; the sign-in
