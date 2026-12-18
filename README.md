@@ -15,18 +15,59 @@ to send on to our Discord server.
 > Open Dashboard is a hobby project, provided as is. It gives no financial
 > advice and never places trades. See the [terms](LICENSE.md).
 
-## Getting started
+## Install
 
-**Windows app.** Run `OpenDashboard-<version>-setup.exe`. It installs for
-your Windows user only (no administrator needed) and adds a Start menu
-shortcut. The installer isn't code-signed yet, so Windows SmartScreen may
-warn: choose *More info*, then *Run anyway*. Installing a newer version over
-an older one keeps your connections, keys and data.
+Two ways: the **one-click installer** for your system, or **run it from
+source** if you want to read, change or build it yourself.
 
-**From source.** Needs Python 3.11+.
+### One-click installers
 
-    pip install --no-deps -r requirements-lock.txt
-    python -m server
+Download yours from the
+[latest release](https://github.com/The-Options-Guru/open-dashboard/releases/latest):
+
+| System | File | Install |
+|---|---|---|
+| Windows 10/11 | `OpenDashboard-<version>-setup.exe` | Double-click it. It installs for your user only, no administrator needed, and adds a Start menu shortcut. |
+| Mac (Apple Silicon) | `OpenDashboard-<version>-mac.dmg` | Open it and drag **Open Dashboard** onto **Applications**. |
+| Linux: Ubuntu 24.04+, Mint 22+ and the like | `open-dashboard_<version>_amd64.deb` | Double-click it and choose **Install**. It brings what it needs and adds a menu entry. |
+| Other Linux | `OpenDashboard-<version>-linux-x86_64.tar.gz` | Unpack it to `~/.local/opt` and run `~/.local/opt/OpenDashboard/OpenDashboard`. Needs WebKitGTK 4.1. |
+
+The installers aren't code-signed yet, so the first run gets a warning:
+
+- **Windows:** SmartScreen says "Windows protected your PC". Choose *More info*,
+  then *Run anyway*.
+- **Mac:** right-click the app in Applications, choose *Open*, then *Open*
+  again (or allow it under System Settings > Privacy & Security).
+
+Installing a newer version over an older one keeps your connections, keys
+and data, and the app can update itself from its About tab.
+
+### Run from source
+
+For anyone who wants to tinker: everything the installers ship is in this
+repository. You need Python 3.11 or newer (3.12 on Linux) and Git.
+
+```
+git clone https://github.com/The-Options-Guru/open-dashboard.git
+cd open-dashboard
+python -m venv .venv
+```
+
+Then, with the lock file for your system:
+
+| System | Install the packages | Start it |
+|---|---|---|
+| Windows | `.venv\Scripts\pip install --no-deps -r requirements-lock.txt` | `.venv\Scripts\python -m server` |
+| Mac | `.venv/bin/pip install --no-deps -r requirements-lock-mac.txt` | `.venv/bin/python -m server` |
+| Linux | `sudo apt install libgirepository-2.0-dev libcairo2-dev python3-dev gir1.2-webkit2-4.1`, then `.venv/bin/pip install --no-deps -r requirements-lock-linux.txt` | `.venv/bin/python -m server` |
+
+The tests: `pip install pytest httpx`, then `python -m pytest` (Node runs the
+page's JavaScript tests when it's installed). Your own installer:
+`python packaging/build.py --installer`, on the system it's for. Adding a tab
+or a data source: [docs/writing-a-module.md](docs/writing-a-module.md) and
+[docs/writing-a-connector.md](docs/writing-a-connector.md).
+
+### First run
 
 Either way the dashboard opens in its own window; closing it stops the app.
 Agree to the terms, then add your accounts on the **Connections** tab. It's

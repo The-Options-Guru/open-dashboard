@@ -17,7 +17,9 @@ recorder mode, and write nothing into the bundle.
                  build/installer/OpenDashboard-<version>-mac.dmg, to drag the app
                  to Applications from; updating is replacing the app, and the
                  user's folder stays. On Linux a tarball of the folder,
-                 build/installer/OpenDashboard-<version>-linux-x86_64.tar.gz
+                 build/installer/OpenDashboard-<version>-linux-x86_64.tar.gz,
+                 and a .deb to double-click (needs dpkg-deb),
+                 build/installer/open-dashboard_<version>_amd64.deb
 
 Run with the Python the app should ship with (3.11 is what it's tested on; on a
 Mac, python.org's, not the system's). A Mac installs requirements-lock-mac.txt,
@@ -153,7 +155,8 @@ def installer() -> None:
     if MAC:
         return disk_image()
     if LINUX:
-        return tarball()
+        tarball()
+        return deb()
     run(iscc(), "/Q", f"/DAppVersion={version()}", REPO / "packaging" / "installer.iss")
     out = BUILD / "installer" / f"OpenDashboard-{version()}-setup.exe"
     print(f"installer {out.relative_to(REPO)}: {out.stat().st_size / 1e6:.0f} MB")
@@ -181,6 +184,56 @@ def tarball() -> None:
     with tarfile.open(out, "w:gz") as tar:
         tar.add(DIST, arcname=DIST.name)
     print(f"tarball {out.relative_to(REPO)}: {out.stat().st_size / 1e6:.0f} MB")
+
+
+# The Linux package (deb()): where it puts the app, and what it needs from
+# the system. pywebview draws the window with WebKitGTK through PyGObject.
+DEB_NAME = "open-dashboard"
+DEB_HOME = Path("/opt") / DEB_NAME
+DEB_DEPENDS = ["gir1.2-webkit2-4.1", "gir1.2-gtk-3.0", "libgirepository-2.0-0", "libcairo2"]
+
+
+def deb() -> None:
+    """A .deb for Ubuntu, Mint and the like: double-click it, Install. The
+    app goes to /opt/open-dashboard, the menu entry and the icon where the
+    desktop finds them, and `open-dashboard` on the PATH; the system pulls
+    in WebKitGTK. Removing the package removes the app, not the user's
+    folder. Needs dpkg-deb (any Debian or Ubuntu)."""
+    out = BUILD / "installer" / f"{DEB_NAME}_{version()}_amd64.deb"
+    root = BUILD / "deb"
+    shutil.rmtree(root, ignore_errors=True)
+    home = root / DEB_HOME.relative_to("/")
+    shutil.copytree(DIST, home, symlinks=True)
+    (root / "usr" / "bin").mkdir(parents=True)
+    (root / "usr" / "bin" / DEB_NAME).symlink_to(DEB_HOME / EXE.name)
+    icon = root / "usr" / "share" / "pixmaps" / f"{DEB_NAME}.png"
+    icon.parent.mkdir(parents=True)
+    shutil.copy2(REPO / "web" / "apple-touch-icon.png", icon)
+    apps = root / "usr" / "share" / "applications"
+    apps.mkdir(parents=True)
+    lines = ["[Desktop Entry]", "Type=Application", "Name=Open Dashboard",
+             "Comment=Options dashboard: GEX, chains, flow and the recorder",
+             f"Exec={DEB_HOME / EXE.name}", f"Icon={DEB_NAME}", "Terminal=false",
+             "Categories=Office;Finance;", "StartupWMClass=OpenDashboard"]
+    (apps / f"{DEB_NAME}.desktop").write_text("\n".join(lines) + "\n", encoding="utf-8")
+    size_kb = sum(f.stat().st_size for f in root.rglob("*") if f.is_file() and not f.is_symlink()) // 1024
+    control = root / "DEBIAN" / "control"
+    control.parent.mkdir()
+    fields = [f"Package: {DEB_NAME}", f"Version: {version()}", "Architecture: amd64",
+              "Maintainer: Open Dashboard <249344071+The-Options-Guru@users.noreply.github.com>",
+              f"Depends: {', '.join(DEB_DEPENDS)}", f"Installed-Size: {size_kb}", "Section: misc",
+              "Priority: optional", "Homepage: https://github.com/The-Options-Guru/open-dashboard",
+              "Description: Local options dashboard, without the trading",
+              " GEX, an option chain, recorded flow, order flow, an AI assistant and more,",
+              " from the data services you already use, with your own keys."]
+    control.write_text("\n".join(fields) + "\n", encoding="utf-8")
+    for p in [root, *root.rglob("*")]:
+        if p.is_dir() and not p.is_symlink():
+            p.chmod(0o755)
+    out.parent.mkdir(parents=True, exist_ok=True)
+    run("dpkg-deb", "--root-owner-group", "--build", root, out)
+    shutil.rmtree(root, ignore_errors=True)
+    print(f"package {out.relative_to(REPO)}: {out.stat().st_size / 1e6:.0f} MB")
 
 
 def free_port() -> int:

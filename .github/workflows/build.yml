@@ -98,10 +98,22 @@ jobs:
       # The check opens the app's window: a virtual screen for it.
       - name: Build, check and package
         run: xvfb-run -a dbus-launch --exit-with-session python packaging/build.py --installer
+      # The .deb as a member installs it: apt brings what it needs, and the
+      # app, its command and its menu entry are where the package says.
+      - name: Install the .deb
+        run: |
+          sudo apt-get install -y ./build/installer/open-dashboard_*_amd64.deb
+          test -x /opt/open-dashboard/OpenDashboard
+          test -L /usr/bin/open-dashboard
+          desktop-file-validate /usr/share/applications/open-dashboard.desktop || true
+          sudo apt-get remove -y open-dashboard
+          test ! -e /opt/open-dashboard/OpenDashboard
       - uses: actions/upload-artifact@v4
         with:
           name: linux
-          path: build/installer/*.tar.gz
+          path: |
+            build/installer/*.tar.gz
+            build/installer/*.deb
           if-no-files-found: error
 
   release:

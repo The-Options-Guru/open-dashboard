@@ -25,6 +25,17 @@ class EntryTest(unittest.TestCase):
             self.assertFalse(path.exists())
             self.assertFalse(desktop.remove(env))
 
+    def test_the_package_brings_its_own_entry(self):
+        # Installed from the .deb (packaging/build.py deb()): none written, and
+        # one left by an earlier tarball copy goes, so the menu shows one.
+        with tempfile.TemporaryDirectory() as d:
+            env = {"XDG_DATA_HOME": d}
+            path = Path(d) / "applications" / "opendashboard.desktop"
+            desktop.install(PurePosixPath("/home/u/.local/opt/OpenDashboard/OpenDashboard"), PurePosixPath("/i.png"), env)
+            self.assertTrue(path.exists())
+            self.assertFalse(desktop.install(PurePosixPath("/opt/open-dashboard/OpenDashboard"), PurePosixPath("/i.png"), env))
+            self.assertFalse(path.exists())
+
     def test_a_path_with_spaces_and_quotes_is_quoted(self):
         self.assertIn('Exec="/my apps/a \\"b\\" \\$c/OpenDashboard"\n',
                       desktop.entry(PurePosixPath('/my apps/a "b" $c/OpenDashboard'), PurePosixPath("/i.png")))

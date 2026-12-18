@@ -84,4 +84,8 @@ tar -xzf OpenDashboard-<version>-linux-x86_64.tar.gz -C ~/.local/opt
 After the first start it's in the menu as Open Dashboard. The log:
 `~/.local/share/OpenDashboard/logs/server.log`.
 
-Not yet: AppImage or .deb, for when members get the Linux version.
+The build also makes `build/installer/open-dashboard_<version>_amd64.deb` (packaging/build.py
+deb()): members double-click it and choose Install. It puts the app in
+/opt/open-dashboard with a menu entry; GitHub Actions builds and test-installs it
+(.github/workflows/build.yml). A .deb copy can't replace itself (/opt is the
+system's): its About tab offers the download instead. Not yet: an AppImage.

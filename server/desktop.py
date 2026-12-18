@@ -10,6 +10,9 @@ import sys
 from pathlib import Path
 
 NAME = "opendashboard.desktop"
+# Where the .deb puts the app (packaging/build.py deb()): the package brings
+# its own menu entry, so the app writes none.
+PACKAGED = "/opt/open-dashboard/"
 
 
 def entry_path(environ=os.environ) -> Path:
@@ -35,10 +38,15 @@ def entry(exe: Path, icon: Path) -> str:
 
 
 def install(exe: Path = Path(sys.executable), icon: Path | None = None, environ=os.environ) -> bool:
-    """Write the entry when it's missing or differs. Whether it was written."""
+    """Write the entry when it's missing or differs. Whether it was written.
+    Installed from the .deb, the package's entry is the one: a user entry
+    left by an earlier tarball copy goes, so the menu shows one."""
     from core.paths import PATHS
 
     path = entry_path(environ)
+    if str(exe).replace("\\", "/").startswith(PACKAGED):
+        remove(environ)
+        return False
     text = entry(exe, icon or PATHS.web / "apple-touch-icon.png")
     try:
         if path.read_text(encoding="utf-8") == text:
