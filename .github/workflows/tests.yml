@@ -1,0 +1,54 @@
+# The test suite on every push to main and every pull request, on Windows
+# and Linux (a Mac's minutes cost ten times as much: the Build workflow tests
+# there before building).
+name: Tests
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: tests-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  test:
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - os: windows-2022
+            python: "3.11.9"
+            lock: requirements-lock.txt
+          - os: ubuntu-24.04
+            python: "3.12"
+            lock: requirements-lock-linux.txt
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: System libraries (Linux)
+        if: runner.os == 'Linux'
+        run: sudo apt-get update && sudo apt-get install -y libgirepository-2.0-dev libcairo2-dev
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: ${{ matrix.python }}
+
+      # The tests' JavaScript runs under Node.
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "20"
+
+      - name: Dependencies
+        run: |
+          python -m pip install --disable-pip-version-check -q --no-deps -r ${{ matrix.lock }}
+          python -m pip install --disable-pip-version-check -q pytest==9.0.3 httpx==0.28.1
+
+      - name: Tests
+        run: python -m pytest -q -p no:cacheprovider
