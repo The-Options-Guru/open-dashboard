@@ -112,11 +112,10 @@ class Licenses(unittest.TestCase):
         self.assertEqual(released_at(RELEASED), RELEASED_AT)
         released_at()   # core/version.py's own date reads
 
-    def test_a_source_copy_is_premium(self):
-        self.assertEqual(lic(frozen=False).status(), {"tier": "premium", "source": "developer"})
-
-    def test_a_source_copy_can_preview_free(self):
-        self.assertFalse(lic({"license": {"preview": "free"}}, frozen=False).premium)
+    def test_a_source_copy_signs_in_like_any_other(self):
+        # No developer bypass: the chat's service takes only a token it signed.
+        self.assertEqual(lic(frozen=False).status()["tier"], "free")
+        self.assertFalse(lic(frozen=False).premium)
 
     def test_the_installed_app_ignores_settings(self):
         self.assertEqual(lic({"license": {"preview": "premium"}}).status(),
@@ -303,7 +302,7 @@ class Routes(unittest.TestCase):
         res = self.client.get("/api/license/callback",
                               params={"state": q["state"][0], "token": make_token(SECRET, claims(iat=NOW))})
         self.assertEqual(res.status_code, 200)
-        self.assertIn("Unlocked", res.text)
+        self.assertIn("Signed in", res.text)
         self.assertEqual(self.client.get("/api/license").json()["tier"], "premium")
         self.assertEqual(self.client.post("/api/license/signout").json()["tier"], "free")
         self.assertEqual(self.secrets.store, {})
@@ -317,7 +316,7 @@ class Routes(unittest.TestCase):
             res = self.client.get("/api/license/callback",
                                   params={"state": state, "token": make_token(SECRET, claims(iat=NOW))})
         self.assertEqual(res.status_code, 200)
-        self.assertIn("Unlocked for now", res.text)
+        self.assertIn("Signed in for now", res.text)
         self.assertEqual(self.client.get("/api/license").json()["tier"], "premium")
         self.assertEqual(self.secrets.store, {})
 

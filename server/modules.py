@@ -9,7 +9,7 @@ module.toml:
 
     title = "GEX"                           # the tab's label
     order = 10                              # tab position, lowest first
-    tier = "free"                           # or "premium", the default
+    tier = "free"                           # the default; "members" for signed-in members only
     requires = ["option_chains", "quotes"]  # capabilities it can't work without
     optional = ["bars"]                     # ones it uses when connected
     scripts = ["main.js"]                   # web/ files, run in this order
@@ -25,7 +25,7 @@ APIRouter. `ctx` (ModuleContext) is what a module gets from the app: the
 connections (ask for a capability, never a vendor), the store, its own
 settings table ([modules.<name>] in settings.toml), the shared display
 defaults ([dashboard]), what the recorder records, the background jobs,
-whether this copy is premium and, for the Chat tab, the member's unlock. Every row a module
+whether a Discord member is signed in and, for the Chat tab, their sign-in. Every row a module
 stores carries the id of the connection it came from (server/store.py);
 connections.serving(capability) gives it.
 
@@ -53,10 +53,11 @@ jobs, before any module's routes, into ctx.ai_parts, in the order their
 text goes (a part's `order`, the tab's own unless it says). The AI tab
 lists them and asks the ticked ones; it names none of them.
 
-A premium module's routes answer 402 while this copy isn't premium
-(server/license.py), checked on every request, and the page shows the tab
-locked instead of loading it. A module is premium unless its module.toml
-says `tier = "free"`, so a new tab never ends up free by omission.
+Every tab is free. A "members" tab (the Chat tab: our Discord server's
+channel) needs a Discord member signed in on this computer
+(server/license.py): its routes answer 402 until then, checked on every
+request, and the page shows the tab locked instead of loading it. "premium"
+is that tier's old name, still read.
 
 A module that fails to load (bad module.toml, an error in api.py) is left
 out and reported, rather than stopping the app.
@@ -75,7 +76,10 @@ from fastapi.staticfiles import StaticFiles
 
 from core.ai.parts import Part
 
-from .license import FREE, PREMIUM, PremiumRequired
+from .license import FREE, PremiumRequired
+
+MEMBERS = "members"
+_TIERS = {FREE: FREE, MEMBERS: MEMBERS, "premium": MEMBERS}   # "premium": the old name
 
 log = logging.getLogger("open-dashboard")
 
@@ -111,7 +115,7 @@ class Module:
     path: Path
     title: str = ""
     order: int = 100
-    tier: str = PREMIUM
+    tier: str = FREE
     requires: list[str] = field(default_factory=list)
     optional: list[str] = field(default_factory=list)
     scripts: list[str] = field(default_factory=list)
@@ -146,9 +150,10 @@ def read_module(path: Path) -> Module:
         web = path / "web"
         m.title = str(meta.get("title") or m.name)
         m.order = int(meta.get("order", 100))
-        m.tier = str(meta.get("tier", PREMIUM))
-        if m.tier not in (FREE, PREMIUM):
-            raise ValueError(f'tier must be "{FREE}" or "{PREMIUM}"')
+        tier = str(meta.get("tier", FREE))
+        if tier not in _TIERS:
+            raise ValueError(f'tier must be "{FREE}" or "{MEMBERS}"')
+        m.tier = _TIERS[tier]
         m.requires = _strings(meta, "requires")
         m.optional = _strings(meta, "optional")
         m.scripts = _web_files(web, _strings(meta, "scripts"), "scripts")
@@ -317,7 +322,7 @@ def mount(app: FastAPI, modules: list[Module], connections, store, settings: dic
             try:
                 code, ctx = loaded[m.name]
                 guards = ([Depends(_premium_guard(m.name, license))]
-                          if license is not None and m.tier == PREMIUM else [])
+                          if license is not None and m.tier == MEMBERS else [])
                 app.include_router(_router(code, ctx), prefix=f"/api/m/{m.name}", dependencies=guards)
             except Exception as e:
                 # Its jobs stay: another tab may share one.
@@ -330,13 +335,13 @@ def mount(app: FastAPI, modules: list[Module], connections, store, settings: dic
 
 def describe(modules: list[Module], connections, license=None) -> list[dict]:
     """For the page: each module, what it needs and what's missing, and
-    whether it's locked (premium, on a free copy)."""
+    whether it's locked (a members tab, with no member signed in)."""
     have = set(connections.describe()["capabilities"])
     premium = license is None or license.premium
     out = []
     for m in modules:
         entry = {"name": m.name, "title": m.title or m.name, "tier": m.tier,
-                 "locked": m.tier == PREMIUM and not premium}
+                 "locked": m.tier == MEMBERS and not premium}
         if m.error:
             entry["error"] = m.error
         else:

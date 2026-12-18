@@ -260,10 +260,9 @@ def check() -> None:
         expected = sorted(p.name for p in (REPO / "modules").iterdir() if (p / "module.toml").exists())
         if sorted(names) != expected:
             problems.append(f"tabs {names}, expected {expected}")
-        # Installed, it's free until a license says otherwise: no developer
-        # bypass, and only the free tabs open. The license token lives in the
-        # OS's credential store, not the user folder, so a build PC that has
-        # signed in is premium by its license, and then every tab opens.
+        # Every tab opens but the members' ones (Chat), until a Discord member
+        # signs in. The sign-in token lives in the OS's credential store, not
+        # the user folder, so on a build PC that has signed in every tab opens.
         lic = get(base + "api/license")
         licensed = lic.get("tier") == "premium" and lic.get("source") == "license"
         if lic.get("tier") != "free" and not licensed:

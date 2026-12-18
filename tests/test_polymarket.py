@@ -160,7 +160,7 @@ def odds_routes(conn):
 class TestOddsRoutes(unittest.TestCase):
     def test_manifest(self):
         m = next(m for m in discover(ROOT / "modules") if m.name == "odds")
-        self.assertEqual((m.tier, m.requires), ("premium", ["event_odds"]))
+        self.assertEqual((m.tier, m.requires), ("free", ["event_odds"]))
 
     def test_events_kept_a_while(self):
         c = connector()

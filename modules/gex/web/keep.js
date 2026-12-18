@@ -2,8 +2,8 @@
 // every 5 minutes in the background (server/gex_watch.py, /api/m/gex/watch),
 // so its session trend has no gaps while another symbol is on screen.
 //
-// A free copy keeps one symbol: switching another one on replaces it, and
-// the note says which. Premium keeps up to ten; the Recorder tab lists them.
+// Up to the server's limit of symbols (status.limit); the Recorder tab lists
+// them.
 
 (function () {
   "use strict";
@@ -42,9 +42,6 @@
       else if (mine.error) note = "Last try: " + mine.error;
       else if (mine.lastMs) note = "Last reading " + etTime(mine.lastMs) + (mine.expiration ? " (" + mine.expiration + ")" : "");
       else note = "Read while its market is open.";
-    } else if (!note && status.combos.length && !status.premium) {
-      var kept = status.combos[0];
-      note = "This free copy keeps " + kept.symbol + " " + kept.root + "; switching this on replaces it.";
     }
     $("gexKeepNote").textContent = note;
     $("gexKeepNote").style.color = note && note.indexOf("Not ") === 0 ? "var(--critical)" : "";

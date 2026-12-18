@@ -23,19 +23,6 @@ class RecorderCommandTest(unittest.TestCase):
         # No Python to run a script with: the exe's record mode (packaging/launch.py).
         self.assertEqual(recorder_command(Path("C:/app"), frozen=True), [sys.executable, "record"])
 
-    def test_a_free_copy_records_one_named_symbol(self):
-        import importlib.util   # "packaging" is also a library's name: load the file
-        spec = importlib.util.spec_from_file_location(
-            "od_launch", Path(__file__).resolve().parent.parent / "packaging" / "launch.py")
-        launch = importlib.util.module_from_spec(spec)
-        spec.loader.exec_module(launch)
-        free_list_fits = launch.free_list_fits
-        self.assertTrue(free_list_fits(["--combos", "SPX:SPXW", "--all-combos", "SPX:SPXW"]))
-        self.assertTrue(free_list_fits(["--combos", "SPX:SPXW", "--all-combos", ""]))
-        self.assertFalse(free_list_fits(["--combos", "SPX:SPXW,IWM", "--all-combos", ""]))
-        self.assertFalse(free_list_fits(["--combos", "SPX:SPXW", "--all-combos", "IWM"]))
-        self.assertFalse(free_list_fits(["--until", "16:05"]), "the saved list may be longer")
-        self.assertFalse(free_list_fits(["--combos"]))
 
 
 def serve(body: bytes):

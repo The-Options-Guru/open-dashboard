@@ -3,7 +3,7 @@
 # the shell's symbol. See server/modules.py for the fields.
 title = "Insiders"
 order = 50
-tier = "premium"
+tier = "free"
 requires = ["insider_trades"]
 optional = ["quotes"]   # the stock's price, to catch a misfiled one
 scripts = ["insiders.js"]

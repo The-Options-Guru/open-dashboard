@@ -1,9 +1,9 @@
 # The Chat tab: the members' chat, a window onto one channel of the Discord
 # server. Messages go through the license service (license-service/) under
-# the Discord name the member unlocked Premium with; it needs no connection.
+# the Discord name the member signed in with; it needs no connection.
 # See server/modules.py for the fields.
 title = "Chat"
 order = 70
-tier = "premium"
+tier = "members"
 scripts = ["chat.js"]
 styles = ["chat.css"]

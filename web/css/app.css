@@ -792,3 +792,13 @@ h2.section-title .hint { font-size: 11px; font-weight: 400; color: var(--text-mu
   .filter-row .spacer { display: none; }
   .filter-row .load-status { min-width: 0; }
 }
+
+/* The support line at the foot of the page (js/support.js). */
+.support-strip {
+  position: fixed; left: 50%; bottom: 12px; transform: translateX(-50%); z-index: 50;
+  display: flex; align-items: center; gap: 10px; flex-wrap: wrap; justify-content: center;
+  max-width: calc(100vw - 32px); box-sizing: border-box; padding: 8px 12px;
+  background: var(--surface-1); color: var(--text-secondary); font-size: 13px;
+  border: 1px solid var(--border); border-radius: 8px; box-shadow: 0 2px 10px rgba(0,0,0,0.12);
+}
+.support-strip a.od-button { text-decoration: none; }

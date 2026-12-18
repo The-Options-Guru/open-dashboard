@@ -107,27 +107,40 @@
     return row;
   }
 
-  // Premium on this PC (server/license.py), with signing out when it came
-  // from signing in.
+  // The Discord sign-in for the members' chat (server/license.py), with
+  // signing out when signed in.
   var LICENSE = {
-    developer: "Unlocked: a developer copy",
-    none: "Not unlocked: members unlock it by signing in with Discord on a locked tab",
-    invalid: "Not unlocked: the saved unlock isn't valid",
-    other_pc: "Not unlocked: the saved unlock is for another computer",
-    newer_version: "Not unlocked: this version came out after this computer was unlocked; sign in again",
-    expired: "Not unlocked: the app couldn't recheck your membership lately; connect to the internet, or sign in again",
-    not_member: "Not unlocked: your Discord account no longer has a member role",
-    not_in_server: "Not unlocked: your Discord account isn't in the server",
+    none: "Not signed in: members of our Discord server sign in on the Chat tab",
+    invalid: "Not signed in: the saved sign-in isn't valid",
+    other_pc: "Not signed in: the saved sign-in is for another computer",
+    newer_version: "Not signed in: this version came out after you signed in here; sign in again",
+    expired: "Not signed in: the app couldn't recheck your membership lately; connect to the internet, or sign in again",
+    not_member: "Not signed in: your Discord account no longer has a member role",
+    not_in_server: "Not signed in: your Discord account isn't in the server",
   };
 
-  function premiumRow(lic) {
+  // Where to support the project (server/about.py SUPPORT_URL).
+  function supportCard(url) {
+    var card = el("div", "chart-card about-card");
+    card.appendChild(el("p", null, "Open Dashboard is free, open source and built by one person. If it " +
+      "helps your trading, supporting it keeps it going: new connections, new tabs and fixes."));
+    var link = el("a", "od-button od-primary", "Support the project");
+    link.href = url;
+    link.target = "_blank";
+    link.rel = "noopener";
+    link.style.textDecoration = "none";
+    card.appendChild(link);
+    return card;
+  }
+
+  function discordRow(lic) {
     var row = el("tr");
-    row.appendChild(el("td", null, "Premium"));
+    row.appendChild(el("td", null, "Discord"));
     var cell = el("td");
     cell.appendChild(el("span", null, lic.source === "license"
-      ? "Unlocked on this computer; membership " + (lic.until ? "last checked " : "checked ") +
+      ? "Signed in for the members' chat; membership " + (lic.until ? "last checked " : "checked ") +
         new Date(lic.since * 1000).toLocaleDateString()
-      : LICENSE[lic.source] || "Not unlocked"));
+      : LICENSE[lic.source] || "Not signed in"));
     if (lic.source === "license") {
       var out = el("button", "od-button", "Sign out");
       out.type = "button";
@@ -210,7 +223,7 @@
     var card = el("div", "chart-card about-card");
     card.appendChild(el("p", null, "Remove my keys and data: the keys of your saved connections, and " +
       "everything in your folder (" + about.where.folder + "): settings, stored data, the recorder's " +
-      "tape and your own indicators. The app closes to do it. Premium stays unlocked; sign out above " +
+      "tape and your own indicators. The app closes to do it. The Discord sign-in stays; sign out above " +
       "for that."));
     var bar = el("div", "about-bar");
     var ask = el("button", "od-button conn-remove", "Remove my keys and data…");
@@ -383,7 +396,6 @@
     var h = el("h2", "section-title");
     h.style.marginTop = "24px";
     h.appendChild(el("span", null, "Watch from your phone"));
-    h.appendChild(el("span", "hint", "Premium"));
     var q = el("button", "help-q", "?");
     q.type = "button";
     q.title = "Pairing, and watching away from home (Help)";
@@ -397,10 +409,6 @@
       "Wi-Fi, or away from home over Tailscale (on this computer or on your router). A phone can only " +
       "watch: settings, connections and keys, Ask AI and chat messages stay on this computer. " +
       "Nothing goes through any server of ours."));
-    if (lic.tier !== "premium") {
-      card.appendChild(el("p", null, "Watching from a phone is part of Premium."));
-      return wrap;
-    }
     var line = el("p");
     var bar = el("div", "about-bar");
     var pairing = el("div", "phone-pairing");
@@ -655,8 +663,9 @@
       var intro = el("div", "chart-card about-card");
       intro.appendChild(el("p", null, "A local trading workstation, without the trading. It runs on this " +
         "computer and brings together the data services you already subscribe to, using your own " +
-        "accounts. Nothing leaves this computer except the calls to those services, a Discord " +
-        "sign-in when a member unlocks Premium, and a look for a newer version of the app."));
+        "accounts. Free and open source (GNU GPL v3). Nothing leaves this computer except the calls to " +
+        "those services, the Discord sign-in and members' chat if you use them, and a look for a newer " +
+        "version of the app."));
       var table = el("table", "conn-table");
       table.appendChild(place("Your folder", about.where.folder));
       // settings.toml is optional: listed only where there is one.
@@ -665,9 +674,10 @@
       table.appendChild(place("Connections", about.where.connections));
       table.appendChild(place("Keys", about.where.keys));
       table.appendChild(place("Stored data", about.where.database));
-      table.appendChild(premiumRow(got[1]));
+      table.appendChild(discordRow(got[1]));
       intro.appendChild(table);
       panel.appendChild(intro);
+      if (about.support) panel.appendChild(supportCard(about.support));
       panel.appendChild(updatesCard());
       panel.appendChild(helpCard());
       panel.appendChild(removeCard(about));

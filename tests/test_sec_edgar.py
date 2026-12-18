@@ -320,7 +320,7 @@ def body(res):
 class TestInsidersTab(unittest.TestCase):
     def test_module_toml(self):
         m = next(m for m in discover(ROOT / "modules") if m.name == "insiders")
-        self.assertEqual((m.error, m.tier, m.requires), ("", "premium", ["insider_trades"]))
+        self.assertEqual((m.error, m.tier, m.requires), ("", "free", ["insider_trades"]))
 
     def test_totals_open_market_only(self):
         route = trades_route(Connections({"sec": connector()}, {"insider_trades": "sec"}))

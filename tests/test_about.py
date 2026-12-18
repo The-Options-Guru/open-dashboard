@@ -89,7 +89,7 @@ class AboutTest(unittest.TestCase):
     def test_the_real_terms_are_there(self):
         text, version = about.terms(Paths(REPO, REPO, REPO / "s.toml"))
         for words in ("Open Dashboard terms", "as is", "not liable", "financial advice",
-                      "can't place", "providers' terms", "reverse engineer"):
+                      "can't place", "providers' terms", "GNU General Public License"):
             self.assertIn(words, text)
         self.assertEqual(len(version), 16)
 

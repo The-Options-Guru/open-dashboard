@@ -301,7 +301,7 @@ class TestProfileLoader(TempStore, unittest.TestCase):
 class TestNewsTab(unittest.TestCase):
     def test_module_toml(self):
         m = next(m for m in discover(ROOT / "modules") if m.name == "news")
-        self.assertEqual((m.error, m.tier, m.requires), ("", "premium", ["news"]))
+        self.assertEqual((m.error, m.tier, m.requires), ("", "free", ["news"]))
 
     def test_symbol_with_earnings(self):
         status, res = body(route(both(connector()), "/symbol")(request("symbol=acme&days=3")))

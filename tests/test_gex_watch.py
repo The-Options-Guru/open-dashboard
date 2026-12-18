@@ -66,9 +66,8 @@ class WatchTest(unittest.TestCase):
         tmp = tempfile.TemporaryDirectory()
         self.addCleanup(tmp.cleanup)
         self.path = Path(tmp.name) / "gex-watch.json"
-        self.premium = True
         self.refresher = Refresher()
-        self.watch = GexWatch(self.path, self.refresher, Connections(), premium=lambda: self.premium)
+        self.watch = GexWatch(self.path, self.refresher, Connections())
         self.at(OPEN)
 
     def at(self, when):
@@ -100,18 +99,10 @@ class WatchTest(unittest.TestCase):
         self.assertEqual(self.watch.read_once(), 1)
         self.assertEqual(self.refresher.calls[0][:2], ("/ES", "ESW"))
 
-    def test_a_free_copy_reads_one_symbol(self):
-        self.watch.save([Combo("SPX", "SPXW"), Combo("TSLA", "TSLA")])
-        self.premium = False
-        self.assertEqual(self.watch.read_once(), 1)
-        st = self.watch.status()
-        self.assertEqual(st["limit"], 1)
-        self.assertEqual([c["active"] for c in st["combos"]], [True, False])
-
-    def test_premium_reads_up_to_fifty_symbols(self):
-        many = [Combo(f"S{i}", f"S{i}") for i in range(gex_watch.PREMIUM_LIMIT + 2)]
+    def test_reads_up_to_fifty_symbols(self):
+        many = [Combo(f"S{i}", f"S{i}") for i in range(gex_watch.LIMIT + 2)]
         self.watch.save(many)
-        self.assertEqual(gex_watch.PREMIUM_LIMIT, 50)
+        self.assertEqual(gex_watch.LIMIT, 50)
         self.assertEqual(self.watch.active(), many[:50], "inside any provider's rate limit")
         self.assertEqual(self.watch.status()["limit"], 50)
         self.assertEqual([c["active"] for c in self.watch.status()["combos"]][-3:], [True, False, False])
@@ -258,9 +249,7 @@ class WatchRoutes(unittest.TestCase):
     def setUp(self):
         tmp = tempfile.TemporaryDirectory()
         self.addCleanup(tmp.cleanup)
-        self.premium = False
-        self.watch = GexWatch(Path(tmp.name) / "gex-watch.json", Refresher(), Connections(),
-                              premium=lambda: self.premium)
+        self.watch = GexWatch(Path(tmp.name) / "gex-watch.json", Refresher(), Connections())
         from server.modules import ModuleContext, _load_router, discover
         ctx = ModuleContext(Connections(), None, {}, {}, None, {"gex_watch": self.watch})
         m = next(m for m in discover(Path(__file__).resolve().parent.parent / "modules") if m.name == "gex")
@@ -273,16 +262,7 @@ class WatchRoutes(unittest.TestCase):
         res = asyncio.run(self.ep[("/watch", "PUT")](req))
         return (res.status_code, json.loads(res.body)) if hasattr(res, "status_code") else (200, res)
 
-    def test_a_free_copy_saves_one_symbol(self):
-        code, res = self.put([{"symbol": "SPX", "root": "SPXW"}])
-        self.assertEqual(code, 200)
-        self.assertEqual([(c["symbol"], c["root"]) for c in res["combos"]], [("SPX", "SPXW")])
-        code, res = self.put([{"symbol": "SPX", "root": "SPXW"}, {"symbol": "TSLA", "root": "TSLA"}])
-        self.assertEqual(code, 400)
-        self.assertIn("one symbol", res["error"])
-
-    def test_premium_saves_several_and_roots_are_checked(self):
-        self.premium = True
+    def test_saves_several_and_roots_are_checked(self):
         code, res = self.put([{"symbol": "SPX", "root": "SPXW"}, {"symbol": "/ES", "root": "ESW"}])
         self.assertEqual(code, 200)
         self.assertEqual(len(res["combos"]), 2)
@@ -292,7 +272,7 @@ class WatchRoutes(unittest.TestCase):
 
     def test_status(self):
         res = self.ep[("/watch", "GET")]()
-        self.assertEqual((res["limit"], res["premium"], res["combos"]), (1, False, []))
+        self.assertEqual((res["limit"], res["combos"]), (50, []))
 
 
 if __name__ == "__main__":

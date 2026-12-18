@@ -2,8 +2,7 @@
 // the snapshot's spot, flip and walls drawn across them, on the shared chart
 // (web/js/chart.js).
 //
-// A free copy gets 5-minute bars and the GEX lines only. With Premium the
-// chart follows the member's chart settings, the same ones as the Chart
+// The chart follows the user's chart settings, the same ones as the Chart
 // tab: its timeframe picker and indicators are here too, and a change on
 // either tab shows on both (server/charts.py, web/js/indicators.js).
 

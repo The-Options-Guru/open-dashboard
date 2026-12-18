@@ -3,7 +3,7 @@
 # quote_board connection. See server/modules.py for the fields.
 title = "Map"
 order = 55
-tier = "premium"
+tier = "free"
 requires = ["quote_board"]
 scripts = ["map.js"]
 styles = ["map.css"]

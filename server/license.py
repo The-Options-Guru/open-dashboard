@@ -1,39 +1,37 @@
-"""Free or premium: which tabs this copy may run.
+"""The Discord sign-in: whether a member of our Discord server is signed in
+on this computer, for the one tab that needs it, the members' Chat
+(`tier = "members"` in its module.toml, server/modules.py). Everything else
+in the app is free and needs no sign-in.
 
-The GEX, Chain, Flow and Recorder tabs are free; every other tab is premium (`tier` in each module.toml,
-server/modules.py). Premium comes from one of two places:
-
-- **A license token**, issued by the license service when a member signs in
+- **A sign-in token**, issued by the license service when a member signs in
   with Discord (the service checks the member role). A token is
   `<payload>.<signature>`, both base64url: the payload is JSON,
   `{"v": 1, "tier": "premium", "sub": <Discord user id>, "iat": <issued,
-  epoch seconds>, "exp": <good until, epoch seconds>, "mid": <machine id>}`,
-  and the signature is the service's Ed25519 signature of the payload's
-  base64url text. It is kept in the OS's credential store, like the
-  connections' keys (connectors/saved.py). A token unlocks only:
-    - the PC it was issued for (`mid`, machine_id() below),
-    - versions released on or before the day it was issued
+  epoch seconds>, "exp": <good until, epoch seconds>, "mid": <machine id>}`
+  ("premium" is the old name for a member's token), and the signature is
+  the service's Ed25519 signature of the payload's base64url text. It is
+  kept in the OS's credential store, like the connections' keys
+  (connectors/saved.py). A token counts only:
+    - on the PC it was issued for (`mid`, machine_id() below),
+    - for versions released on or before the day it was issued
       (core/version.RELEASED), and
     - from ROLE_CHECKS_FROM on, until its `exp`. Tokens from before 0.8.92
-      have no `exp`, so they stop unlocking then.
+      have no `exp`, so they stop counting then.
   Renewing keeps a member's token current without them doing anything:
   about once a week the app sends its token to the service's /renew, which
   looks up the member's role again and sends back a fresh token (renew()).
-  That also covers a newer version, so members no longer sign in again for
-  each one. Until ROLE_CHECKS_FROM `exp` doesn't matter, and a member keeps
-  premium as before, even offline; from then on premium needs a current role.
-- **A developer copy**: run from source rather than the installed app. The
-  source isn't distributed, so a source copy is the developer's own. To see
-  what a free user sees, set `[license] preview = "free"` in settings.toml.
-  The installed app ignores that table.
+
+The chat itself is checked by the service, which takes only a token it
+signed: editing this file can make the Chat tab open, but not get into the
+room.
 
 Signing in: the page asks for start_signin()'s address and opens it in the
 user's browser. The service sends the browser on to Discord, and then back to
 this app's /api/license/callback with the token and the state it was given,
 which finish_signin() checks before keeping the token.
 
-What a token can't stop, and isn't meant to: anyone who edits the app. It
-keeps a shared installer, or a token copied to another PC, from being enough.
+`premium` below means "a member is signed in" (its old name), and the
+status's tier "premium" or "free" the same.
 """
 
 import base64
@@ -159,16 +157,13 @@ def make_token(secret: bytes, claims: dict) -> str:
 
 
 class License:
-    """Whether this copy is premium, asked on every premium request."""
+    """Whether a Discord member is signed in here, asked on every members-tab request."""
 
     def __init__(self, settings: dict, secrets, public_key: bytes | None = None,
                  frozen: bool | None = None, clock=time.time, machine: str | None = None,
                  released: str = RELEASED, service_url: str | None = None,
                  post=None, checks_from: float = ROLE_CHECKS_FROM):
         self.frozen = bool(getattr(sys, "frozen", False)) if frozen is None else frozen
-        preview = str(settings.get("license", {}).get("preview", "")).lower()
-        # A source copy is the developer's, premium unless previewing free.
-        self.developer = not self.frozen and preview != FREE
         self.public_key = PUBLIC_KEY if public_key is None else public_key
         self.service_url = (SERVICE_URL if service_url is None else service_url) or None
         self.machine = machine_id() if machine is None else machine
@@ -229,7 +224,7 @@ class License:
 
     @property
     def premium(self) -> bool:
-        return self.developer or self.claims() is not None
+        return self.claims() is not None
 
     @property
     def can_sign_in(self) -> bool:
@@ -237,8 +232,6 @@ class License:
 
     def status(self) -> dict:
         """For the page: the tier, and why."""
-        if self.developer:
-            return {"tier": PREMIUM, "source": "developer"}
         claims, why = self._current()
         if claims:
             return {"tier": PREMIUM, "source": "license", "since": claims["iat"],
@@ -275,7 +268,7 @@ class License:
                     NONE: "The sign-in sent nothing back."}[why]
         self.pending.pop(state, None)
         self.unsaved = not self._keep(token)
-        log.info("premium unlocked on this computer", extra={"keep": True})
+        log.info("Discord member signed in on this computer", extra={"keep": True})
         self._changed()
         return ""
 
@@ -329,7 +322,7 @@ class License:
         error = body.get("error")
         if error in (NOT_MEMBER, NOT_IN_SERVER):
             self.refused = (error, self.clock())
-            log.info("the license service didn't renew premium: %s", error, extra={"keep": True})
+            log.info("the license service didn't renew the sign-in: %s", error, extra={"keep": True})
             return error
         claims, why = self.check(body.get("token"))
         if claims is None:
@@ -363,7 +356,7 @@ class License:
         self.secrets.delete(*SECRET_ID)
         self.token = None
         self.refused = None
-        log.info("signed out of premium on this computer", extra={"keep": True})
+        log.info("Discord member signed out on this computer", extra={"keep": True})
         self._changed()
 
 
@@ -410,16 +403,16 @@ def make_router(license: License):
     @router.get("/api/license/callback")
     def callback(state: str = "", token: str = "", error: str = ""):
         if error:
-            return page("Not unlocked", SERVICE_ERRORS.get(error, "The sign-in didn't work.") +
+            return page("Not signed in", SERVICE_ERRORS.get(error, "The sign-in didn't work.") +
                         " You can close this tab.", 403)
         why = license.finish_signin(state, token)
         if why:
-            return page("Not unlocked", why, 400)
+            return page("Not signed in", why, 400)
         if license.unsaved:
-            return page("Unlocked for now", "Every tab is unlocked until Open Dashboard closes, but the "
-                        "unlock couldn't be saved: the computer's key store said no (on a Mac, the "
-                        "Keychain prompt was cancelled). Sign in again after the next start.")
-        return page("Unlocked", "Every tab is unlocked on this computer. You can close this tab "
+            return page("Signed in for now", "The members' chat is open until Open Dashboard closes, "
+                        "but the sign-in couldn't be saved: the computer's key store said no (on a Mac, "
+                        "the Keychain prompt was cancelled). Sign in again after the next start.")
+        return page("Signed in", "The members' chat is open on this computer. You can close this tab "
                     "and go back to Open Dashboard.")
 
     @router.post("/api/license/signout")
@@ -431,8 +424,8 @@ def make_router(license: License):
 
 
 class PremiumRequired(Exception):
-    """A premium module's route asked for by a free copy (answered 402)."""
+    """A members tab's route asked for with no member signed in (answered 402)."""
 
     def __init__(self, module: str):
-        super().__init__(f"{module} is part of Premium")
+        super().__init__(f"{module} is for members of our Discord server: sign in with Discord")
         self.module = module

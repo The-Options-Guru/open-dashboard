@@ -58,7 +58,7 @@ def make_jobs(ctx):
     symbols the user chose, one on a free copy and more with premium. The
     Chain tab's open interest follows the same list (modules/chain/api.py)."""
     refresher = GexRefresher(ctx.connections, ctx.store, float(ctx.dashboard.get("risk_free_rate", 0.05)))
-    return {"gex_watch": GexWatch(PATHS.gex_watch, refresher, ctx.connections, premium=ctx.premium)}
+    return {"gex_watch": GexWatch(PATHS.gex_watch, refresher, ctx.connections)}
 
 
 def make_ai_parts(ctx):

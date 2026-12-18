@@ -136,8 +136,7 @@
     renderRows();
     var note = $("recLimit");
     note.hidden = limit === null;
-    note.textContent = limit === null ? "" : "A free copy records the first symbol on the list. " +
-      "Premium records every symbol here, as many as your data provider's stream allows.";
+    note.textContent = limit === null ? "" : "Only the first " + limit + " symbols on the list are recorded.";
     $("recSave").disabled = busy || !dirty();
     $("recRevert").disabled = busy || !dirty();
     // A poll redraws through here too, so a "Saved." stays until the next edit.

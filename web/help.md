@@ -24,35 +24,35 @@ The app shows data from your own accounts with data providers. It has nothing to
 - **Insiders:** the SEC EDGAR connection, which only needs your email address.
 - **Odds:** the Polymarket connection, which needs no account or key.
 - **Map:** a connection that can price hundreds of stocks at once (tastytrade, Schwab, Tradier, or Yahoo Finance for free delayed prices). Cboe, IBKR and TOS RTD can't.
-- **Chat:** nothing to connect. It uses the Discord sign-in that unlocks Premium.
+- **Chat:** nothing to connect. It's for members of our Discord server, who sign in with Discord (below).
 
-# Premium and Discord
+# Members' chat and Discord
 
-The Exposure, Chain, Flow and Recorder tabs are free. The Chart, AI, Insiders and News tabs are Premium.
+Everything in Open Dashboard is free: every tab, the recorder, phone access and recording on another computer. Nothing needs a sign-in, except one thing: the **Chat** tab, which is our Discord server's members' channel inside the app.
 
-To get Premium, join our Patreon at the Basic or Premium tier. Patreon then gives your Discord account the member role in our server, and that role is what unlocks Premium in the app. Then sign in with Discord as below.
+The member role in our Discord server comes with our Patreon membership. If you have it, sign in with Discord as below to open the Chat tab.
 
-## Unlocking
+## Signing in
 
-- On a locked tab, click **Sign in with Discord**.
-- Your browser opens Discord. Approve the sign-in there, and the tab unlocks.
+- On the **Chat** tab, click **Sign in with Discord**.
+- Your browser opens Discord. Approve the sign-in there, and the chat opens.
 - You only need to do this once per computer. If you use the app on two computers, sign in on each.
-- The About tab shows whether this computer is unlocked, and has a **Sign out** button.
+- The About tab shows whether this computer is signed in, and has a **Sign out** button.
 
 Discord only tells the app who you are and whether you have the member role. Nothing else is shared.
 
-## Staying unlocked
+## Staying signed in
 
 - About once a week the app quietly rechecks your membership with Discord. You don't need to do anything, and a new version doesn't need a new sign-in.
-- From January 1, 2027, Premium needs an active membership. If your Patreon membership ends, Premium ends on your computers within about two weeks. The free tabs keep working.
-- The app needs to be online now and then for the recheck. After about two weeks without one, Premium locks until the app can check again.
+- From January 1, 2027, the chat needs an active membership. If it ends, the Chat tab closes on your computers within about two weeks. Everything else keeps working.
+- The app needs to be online now and then for the recheck. After about two weeks without one, the Chat tab closes until the app can check again.
 
 ## If it asks you to sign in again
 
-- **"Made for another computer":** the unlock was copied from a different computer. Sign in again on this one.
-- **"Unlocked before this version came out":** the app rechecks your membership by itself within a few seconds of starting. If it stays locked, sign in again. Your Patreon membership must still be active.
-- **"Hasn't been able to recheck":** the app couldn't reach the license service for about two weeks. Connect to the internet and give it a minute, or sign in again.
-- **"No longer has a member role":** your Patreon membership has ended, or Patreon removed the Discord role. Once it's back, sign in again.
+- **"Made for another computer":** the sign-in was copied from a different computer. Sign in again on this one.
+- **"Signed in before this version came out":** the app rechecks your membership by itself within a few seconds of starting. If the chat stays closed, sign in again.
+- **"Hasn't been able to recheck":** the app couldn't reach the sign-in service for about two weeks. Connect to the internet and give it a minute, or sign in again.
+- **"No longer has a member role":** your membership has ended, or the Discord role was removed. Once it's back, sign in again.
 - **Nothing happens after signing in:** finish the sign-in in the browser window that opened, then come back to the app. If no browser opened, make sure your computer has a default browser set.
 
 # Updating the app
@@ -67,7 +67,7 @@ The app looks for a newer version shortly after it starts and every few hours. W
 
 # Watching from your phone
 
-With Premium, phones you pair can watch the dashboard in their own browser, with no app to install. A phone can look at any tab and change the symbol, but it can't change anything on the computer: settings, connections and keys, Ask AI and chat messages stay there. The computer has to be on and awake, with Open Dashboard open.
+Phones you pair can watch the dashboard in their own browser, with no app to install. A phone can look at any tab and change the symbol, but it can't change anything on the computer: settings, connections and keys, Ask AI and chat messages stay there. The computer has to be on and awake, with Open Dashboard open.
 
 ## Pairing a phone
 
@@ -113,7 +113,7 @@ Some routers run Tailscale themselves (GL.iNet, for example). Then the computer 
 
 # Recording on another computer
 
-One computer can do the recording while you watch on another. Use a computer that stays on (an old laptop, a small Linux box) for the recording, and look at what it recorded on your everyday computer, which can be off overnight and on weekends. Both run Open Dashboard with Premium.
+One computer can do the recording while you watch on another. Use a computer that stays on (an old laptop, a small Linux box) for the recording, and look at what it recorded on your everyday computer, which can be off overnight and on weekends. Both run Open Dashboard.
 
 While it's on, these come from the computer that records: the **Flow** tab, **GEX history**, the AI's recorded data (Flow, Flow by expiration, Order flow, Order book, Open interest change) and the **Chain** tab's open interest change. The **Recorder** tab runs that computer's recorder: changing the symbols, hours or the GEX background list there changes them on that computer. Live data (quotes, chains, the Exposure tab) still comes from this computer's own connections, and this computer's own recorder is paused, so the two don't both stream from the same accounts.
 
@@ -431,7 +431,7 @@ The Exposure, Flow, Chain, Insiders, News and Odds tabs have an **Ask AI** butto
 - **–** shrinks the box to its title bar so it's out of the way; click the bar to bring it back. **×** closes it back to the button. The chat is kept either way.
 - Each tab keeps its own short chat. **New** clears it, and so does reloading.
 - **Continue in AI tab** moves the chat to the AI tab, where you can tick other tabs' data to go with the next question.
-- The button shows only with Premium and an AI connection.
+- The button shows only with an AI connection.
 
 # Insiders
 
@@ -489,7 +489,7 @@ What traders on Polymarket, a prediction market, are paying on events that move 
 
 The members' chat, inside the app. It is one channel of our Discord server, not a separate chat: what you send here shows up in that channel, and what members type in Discord shows up here.
 
-- **Your name:** messages post under the Discord account this computer was unlocked with, using your name and picture in the server. There is nothing to set up.
+- **Your name:** messages post under the Discord account this computer is signed in with, using your name and picture in the server. There is nothing to set up.
 - **Sending:** type and press **Enter**. **Shift+Enter** starts a new line. A message can be up to 1,500 characters, and an @mention typed in the app doesn't ping anyone.
 - **How fresh it is:** a message sent from the app reaches the other apps at once. One typed in Discord shows up within about 5 seconds while people are talking, and within 30 seconds once the channel has been quiet for a few minutes. A message edited or deleted in Discord changes here the same way.
 - **Only while you're looking:** the app connects to the chat when the tab is in front and disconnects about a minute and a half after you leave it, so it shows nothing new in the background.

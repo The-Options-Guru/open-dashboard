@@ -51,46 +51,9 @@ if sys.platform == "darwin" and "SSL_CERT_FILE" not in os.environ:
     os.environ["SSL_CERT_FILE"] = certifi.where()
 
 
-def premium() -> bool:
-    """Whether this copy is premium (server/license.py)."""
-    from connectors import saved
-    from server.config import read_settings
-    from server.license import License
-
-    try:
-        settings = read_settings()
-    except ValueError:
-        settings = {}
-    return License(settings, saved.Secrets()).premium
-
-
-def free_list_fits(args: list[str]) -> bool:
-    """Whether a free copy may record what `args` asks: the job names the
-    symbols (--combos), at most FREE_LIMIT of them, and "all expirations"
-    for those only (server/recorder_job.py)."""
-    from core.recording import parse_combos
-    from server.recorder_job import FREE_LIMIT
-
-    def value(flag):
-        return args[args.index(flag) + 1] if flag in args[:-1] else None
-
-    try:
-        combos, nxt = value("--combos"), value("--all-combos")
-        if combos is None:
-            return False   # the saved list, which may be longer
-        combos = parse_combos(combos)
-        return len(combos) <= FREE_LIMIT and all(c in combos for c in parse_combos(nxt or ""))
-    except ValueError:
-        return False
-
-
 def record(args: list[str]) -> None:
     from core.paths import PATHS
 
-    # --help records nothing; the build's check runs it (packaging/build.py).
-    if not {"-h", "--help"} & set(args) and not free_list_fits(args) and not premium():
-        print("A free copy records one symbol: unlock Premium in Open Dashboard to record more.")
-        sys.exit(2)
     script = PATHS.recorder / "record.py"
     # -u: the job reads the recorder's output line by line as it comes.
     sys.stdout.reconfigure(line_buffering=True)

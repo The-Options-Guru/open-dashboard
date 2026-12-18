@@ -266,7 +266,7 @@ class Routes(unittest.TestCase):
 
 class Module(unittest.TestCase):
     def test_chat_is_premium_and_needs_no_connection(self):
-        self.assertEqual((MODULE.error, MODULE.tier, MODULE.requires), ("", "premium", []))
+        self.assertEqual((MODULE.error, MODULE.tier, MODULE.requires), ("", "members", []))
 
 
 if __name__ == "__main__":

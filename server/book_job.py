@@ -124,7 +124,7 @@ class BookJob:
         if not self.enabled:
             return None, "the recorders are off in settings.toml ([recorder] in_app = false)"
         if self.allowed is not None and not self.allowed():
-            return None, "recording needs Premium"
+            return None, "paused: this computer shows another computer's recordings (About tab)"
         gw = ibkr_gateway(self.connections)
         if gw is None:
             return None, "no IBKR connection: the order book comes from IBKR depth of book"

@@ -393,7 +393,7 @@ class StoreEnsure(unittest.TestCase):
 
 
 class Tiers(ModuleFolder):
-    """Premium modules refuse a free copy (server/license.py)."""
+    """Members modules refuse a copy with no member signed in (server/license.py)."""
 
     class Lic:
         def __init__(self, premium):
@@ -401,7 +401,8 @@ class Tiers(ModuleFolder):
 
     def app(self, lic):
         self.add("open", 'tier = "free"\n', {"api.py": API})
-        self.add("paid", 'tier = "premium"\n', {"api.py": API})
+        self.add("paid", 'tier = "members"\n', {"api.py": API})
+        self.add("old", 'tier = "premium"\n', {"api.py": API})   # the old name for members
         self.add("unsaid", "", {"api.py": API})
         app = FastAPI()
         app.add_exception_handler(PremiumRequired, lambda req, e: JSONResponse({"module": e.module}, 402))
@@ -409,23 +410,24 @@ class Tiers(ModuleFolder):
         mount(app, mods, connections(), store=None, settings={}, license=lic)
         return TestClient(app), mods
 
-    def test_tier_is_premium_unless_said(self):
+    def test_tier_is_free_unless_said(self):
         self.add("unsaid", "")
         self.add("odd", 'tier = "gold"\n')
         mods = {m.name: m for m in discover(self.dir)}
-        self.assertEqual(mods["unsaid"].tier, "premium")
+        self.assertEqual(mods["unsaid"].tier, "free")
         self.assertIn("tier", mods["odd"].error)
 
-    def test_a_free_copy_reaches_only_free_routes(self):
+    def test_only_members_tabs_wait_for_a_sign_in(self):
         lic = self.Lic(False)
         client, mods = self.app(lic)
         self.assertEqual(client.get("/api/m/open/hello").status_code, 200)
         res = client.get("/api/m/paid/hello")
         self.assertEqual((res.status_code, res.json()), (402, {"module": "paid"}))
-        self.assertEqual(client.get("/api/m/unsaid/hello").status_code, 402)
+        self.assertEqual(client.get("/api/m/old/hello").status_code, 402)
+        self.assertEqual(client.get("/api/m/unsaid/hello").status_code, 200)
         locked = {m["name"]: m["locked"] for m in describe(mods, connections(), lic)}
-        self.assertEqual(locked, {"open": False, "paid": True, "unsaid": True})
-        # Checked per request: going premium unlocks without a restart.
+        self.assertEqual(locked, {"open": False, "paid": True, "old": True, "unsaid": False})
+        # Checked per request: signing in opens it without a restart.
         lic.premium = True
         self.assertEqual(client.get("/api/m/paid/hello").status_code, 200)
         self.assertFalse(any(m["locked"] for m in describe(mods, connections(), lic)))
@@ -438,10 +440,9 @@ class BundledModules(unittest.TestCase):
         for m in mods:
             self.assertEqual(m.error, "", m.name)
 
-    def test_gex_chain_flow_and_recorder_are_free(self):
+    def test_every_tab_is_free_but_the_members_chat(self):
         tiers = {m.name: m.tier for m in discover(ROOT / "modules")}
-        self.assertEqual(sorted(n for n, t in tiers.items() if t == "free"),
-                         ["chain", "flow", "gex", "recorder"])
+        self.assertEqual({n: t for n, t in tiers.items() if t != "free"}, {"chat": "members"})
 
 
 if __name__ == "__main__":

@@ -224,11 +224,6 @@ risk_free_rate = 0.05
 # long random string.
 # ingest_token = ""
 
-# [license]
-# Run from source, every tab is unlocked. To see what a free copy sees
-# (only the GEX tab), uncomment this. The installed app ignores it.
-# preview = "free"
-
 # [updates]
 # The installed app looks for a newer version at start and every few hours,
 # and installs one only when you ask on the About tab (Help: Updating the app).

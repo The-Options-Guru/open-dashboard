@@ -17,7 +17,7 @@ then on, while it's switched on:
   change uses the other copy's earlier figures (modules/chain/api.py).
 
 Live data (quotes, chains, the GEX snapshot) always comes from this copy's
-own connections. The other copy decides what may be read: paired, premium,
+own connections. The other copy decides what may be read: paired,
 never its setup (phone.py BLOCKED), and only a computer's pairing may change
 anything there, and only on the Recorder tab.
 

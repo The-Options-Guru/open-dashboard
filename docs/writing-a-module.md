@@ -39,18 +39,18 @@ Start by copying `modules/chain/` and renaming it.
 ```toml
 title = "Chain"                 # the tab's label
 order = 30                      # tab position, lowest first
-tier = "free"                   # "free" or "premium" (the default)
+tier = "free"                   # "free" (the default) or "members"
 requires = ["option_chains"]    # capabilities it can't work without
 optional = ["quotes"]           # ones it uses when connected
 scripts = ["chain.js"]          # web/ files, run in this order
 styles = ["chain.css"]
 ```
 
-A premium tab is locked on a free copy: the page says so instead of loading
-it, and its routes answer 402 (`server/license.py`). Only the GEX and
-Chain tabs are free. Leaving `tier` out makes a tab premium, so a new one is never free by
-accident. Your tab's scripts may call a free tab's routes, not the other way
-round: a free tab reaching into a premium one would break on a free copy.
+Every tab is free unless it says `tier = "members"`: then it's locked until a
+member of our Discord server signs in on this computer (the page says so
+instead of loading it, and its routes answer 402; `server/license.py`). Only
+the Chat tab is. A free tab must never reach into a members tab's routes:
+they'd answer 402 for everyone who isn't signed in.
 
 The capabilities are the names in `connectors/base.py` (`quotes`, `bars`,
 `option_chains`, `trade_stream`, `llm`, `insider_trades`, `news`,
@@ -99,7 +99,7 @@ What `ctx` gives you (`server/modules.py`, `ModuleContext`):
 | `ctx.recording` | What the recorder records. |
 | `ctx.jobs` | Background jobs by name: the app's (`"recorder"`) and every tab's own (below). |
 | `ctx.ai_parts` | What the tabs offer the AI (below), in the order their text goes. |
-| `ctx.premium()` | Whether this copy is premium now. Ask when you need it, not once: signing in changes it. |
+| `ctx.premium()` | Whether a Discord member is signed in now (for a members tab). Ask when you need it, not once: signing in changes it. |
 
 ### Background jobs and tables of your own
 

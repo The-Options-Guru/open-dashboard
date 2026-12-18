@@ -24,8 +24,8 @@ Its output goes to recorder/logs/YYYY-MM-DD.log, as with scheduler.py, and
 the last lines are kept for the Recorder tab.
 
 [recorder] in_app = false turns the job off (the recorder runs elsewhere).
-While the Recorder tab is premium, a free copy's job waits and records
-nothing until premium is unlocked (`allowed`, server/app.py).
+While this copy shows another computer's recordings (server/remote.py),
+its jobs wait and record nothing (`allowed`, server/app.py).
 
 For testing, ExtraRecorders runs one more job per other connection with a
 trade stream (the Recorder tab's "every source"), so their tapes can be
@@ -71,10 +71,8 @@ EXTRA_LOG_LINES = 40      # of each extra job, for the Recorder tab
 NO_SOURCE = "no connection provides trade_stream, so there is nothing to record from"
 SAME_AS_OPTIONS = ("the stocks' trades record with their options: Recorder (stock trades) is the same "
                    "connection as Recorder (options)")
-LOCKED = "the Recorder is premium: it records once premium is unlocked"
-# Symbols a free copy records: the first on its list. Premium has no cap of
-# its own; the vendor's stream has one (TradeStream.stream_fits).
-FREE_LIMIT = 1
+LOCKED = ("paused: this computer shows another computer's recordings, which records instead "
+          "(About tab)")
 NOTHING_CHOSEN = "nothing to record yet: add the symbols to record below"
 ONLY_FUTURES = "only futures on the list: they record on the futures schedule"
 NO_FUTURES_SOURCE = ("no connection streams futures (tastytrade does): add one on the Connections "
@@ -196,7 +194,7 @@ class RecorderJob:
         or None (then the job stays off and says why). `log_dir`: where its
         output goes, by default recorder/logs under `root`. `tag` marks its
         log lines, for a job beside the main one. `allowed`: asked before
-        each recording, False while this copy isn't premium; call restart()
+        each recording, False while recording is paused; call restart()
         when its answer changes. None records regardless. `futures`: the
         job for the futures on the list, over the futures session (module
         docstring); `source` is then a connection that streams them.
@@ -445,7 +443,7 @@ class RecorderJob:
 
     def _command(self, end: datetime) -> list[str]:
         """How the recorder is started. It is told what to record rather than
-        reading the saved list itself, so a free copy's cut applies."""
+        reading the saved list itself, so the list's cut (limit) applies."""
         combos, all_combos = self.combos()
         # The window's last day is the one recorded, which an overnight
         # window starts the evening before.

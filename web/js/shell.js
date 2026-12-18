@@ -61,7 +61,6 @@
   var tabs = {};    // name -> {button, panel}
   var subs = {};    // name -> {keys, buttons, parts, active}: a tab's sub-tabs
   var SUB_KEY = "od:sub:";
-  var freeTitles = [];   // the free tabs (tier in each module.toml), for the premium notice
   var active = "";
   var guards = {};  // name -> fn(title, proceed): may that tab be left now?
   var phone = false;   // a paired phone watching (server/phone.py)
@@ -220,10 +219,10 @@
     });
   }
 
-  // -- Premium (server/license.py) -------------------------------------------
+  // -- The Discord sign-in, for the members' chat (server/license.py) --------
   // A member signs in with Discord, once per PC, in their own browser; the
   // browser comes back to /api/license/callback, and this page, polling
-  // /api/license meanwhile, reloads with every tab unlocked.
+  // /api/license meanwhile, reloads with the Chat tab open.
 
   var license = {};
   var waiting = null;   // the poll while a sign-in is under way
@@ -265,7 +264,7 @@
         if (tab) { tab.opener = null; tab.location = r.url; }
         else if (window.pywebview && window.pywebview.api) window.pywebview.api.open_url(r.url);
         else window.open(r.url, "_blank", "noopener");
-        msg.textContent = "Finish signing in in your browser. This page unlocks by itself.";
+        msg.textContent = "Finish signing in in your browser. This page opens the chat by itself.";
         button.disabled = false;
         waitForUnlock(msg);
       })
@@ -276,32 +275,24 @@
       });
   }
 
-  function freeText() {
-    var n = freeTitles.length;
-    if (!n) return "";
-    var names = n === 1 ? freeTitles[0]
-      : freeTitles.slice(0, -1).join(", ") + " and " + freeTitles[n - 1];
-    return "The " + names + (n === 1 ? " tab is" : " tabs are") + " free. ";
-  }
-
-  function premiumNotice(m, panel) {
+  function membersNotice(m, panel) {
     var text = {
-      newer_version: "This computer was unlocked before this version came out. " +
-        "Members sign in again to unlock it.",
-      other_pc: "The unlock saved here was made for another computer. Members sign in on each computer they use.",
+      newer_version: "This computer was signed in before this version came out. Sign in again to open " +
+        m.title + ".",
+      other_pc: "The sign-in saved here was made for another computer. Sign in on each computer you use.",
       expired: "The app rechecks your membership with Discord every week or so, and hasn't been able to lately. " +
-        "Connect to the internet and it unlocks again by itself, or sign in again.",
-      not_member: "Your Discord account no longer has a member role, so Premium has ended on this computer. " +
-        "If you've rejoined, sign in again.",
-      not_in_server: "Your Discord account isn't in the server any more, so Premium has ended on this computer.",
-    }[license.source] || freeText() + m.title + " and the other tabs come with Premium" +
-      (license.signIn ? ", for members of the Discord: sign in once on this computer to unlock them." : ".");
-    var box = notice(panel, m.title + " is part of Premium", text);
-    var q = el("button", "help-q", "?");   // the Help tab's "Premium and Discord" (js/help.js)
+        "Connect to the internet and it opens again by itself, or sign in again.",
+      not_member: "Your Discord account no longer has a member role. If you've rejoined, sign in again.",
+      not_in_server: "Your Discord account isn't in our Discord server any more.",
+    }[license.source] || m.title + " is our Discord server's members' channel, inside the app. Everything " +
+      "else in Open Dashboard is free and needs no sign-in" +
+      (license.signIn ? ". Members sign in once on this computer to open it." : ".");
+    var box = notice(panel, m.title + " is for Discord members", text);
+    var q = el("button", "help-q", "?");   // the Help tab's "Members' chat and Discord" (js/help.js)
     q.type = "button";
-    q.title = "How unlocking works (Help)";
+    q.title = "How signing in works (Help)";
     q.setAttribute("aria-label", "Help");
-    q.setAttribute("data-help", "help-premium-and-discord");
+    q.setAttribute("data-help", "help-members-chat-and-discord");
     box.firstChild.appendChild(q);
     if (!license.signIn) return;
     var go = el("button", "od-button", "Sign in with Discord");
@@ -317,9 +308,9 @@
       notice(panel, m.title + " couldn't load", m.error);
       return Promise.resolve();
     }
-    // Premium, on a free copy: its routes would answer 402 (server/license.py).
+    // A members tab with no member signed in: its routes would answer 402 (server/license.py).
     if (m.locked) {
-      premiumNotice(m, panel);
+      membersNotice(m, panel);
       return Promise.resolve();
     }
     if (m.missing.length) {
@@ -360,8 +351,6 @@
 
   function build(modules, connected) {
     statusEl.remove();
-    freeTitles = modules.filter(function (m) { return m.tier === "free"; })
-      .map(function (m) { return m.title; });
     if (!modules.length) {
       notice(panelsEl, "No modules installed", "Each tab is a folder in modules/.");
     }

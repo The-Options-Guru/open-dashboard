@@ -6,11 +6,8 @@ session trend has no gaps when someone looks at another symbol meanwhile.
 
 - Each symbol is read on its root's nearest expiration: today's (0DTE) when
   there is one, else the next listed, the one the session picker shows.
-- Free copies keep one symbol, premium ones up to PREMIUM_LIMIT (the license
-  decides, server/license.py): far inside any provider's rate limit, so a
-  long list can't use up the calls the tabs need. A list saved
-  while premium keeps its first symbol only, once the copy is free again;
-  the rest wait, unrecorded.
+- Up to LIMIT symbols: far inside any provider's rate limit, so a long list
+  can't use up the calls the tabs need. Any past that wait, unread.
 - A reading fetches only that expiration's chain, one call a symbol every
   5 minutes, and stores only the trend's rows (server/gex_refresh.py,
   read()). While the GEX tab shows a symbol, its own refreshes take the
@@ -36,10 +33,9 @@ from .gex_refresh import READING_EVERY_S, RefreshFailed
 
 log = logging.getLogger("open-dashboard")
 
-FREE_LIMIT = 1
 # One chain call a symbol every 5 minutes: 50 symbols are 10 calls a minute,
 # a twelfth of Schwab's 120, leaving the rest for the tabs.
-PREMIUM_LIMIT = 50
+LIMIT = 50
 EVERY_S = 60
 
 
@@ -68,11 +64,10 @@ def parse_watch(entries) -> list[Combo]:
 
 
 class GexWatch:
-    def __init__(self, path: Path, refresher, connections, premium=lambda: True, clock=time.time):
+    def __init__(self, path: Path, refresher, connections, clock=time.time):
         self.path = path
         self.refresher = refresher
         self.connections = connections
-        self.premium = premium
         self.clock = clock
         self.combos: list[Combo] = []
         try:
@@ -90,15 +85,13 @@ class GexWatch:
 
     # -- the list -----------------------------------------------------------------
 
-    def limit(self) -> int | None:
-        """How many symbols this copy reads, None for all."""
-        return PREMIUM_LIMIT if self.premium() else FREE_LIMIT
+    def limit(self) -> int:
+        """How many symbols are read."""
+        return LIMIT
 
     def limit_message(self) -> str:
-        if self.premium():
-            return (f"GEX readings are kept for up to {PREMIUM_LIMIT} symbols, so they stay well "
-                    "inside your data provider's rate limit")
-        return (f"a free copy keeps GEX readings for one symbol; Premium keeps up to {PREMIUM_LIMIT}")
+        return (f"GEX readings are kept for up to {LIMIT} symbols, so they stay well "
+                "inside your data provider's rate limit")
 
     def active(self) -> list[Combo]:
         """The symbols actually read: the list, cut to what this copy may keep."""
@@ -118,7 +111,7 @@ class GexWatch:
         active = set(self.active())
         with self._lock:
             state = dict(self._state)
-        return {"limit": self.limit(), "premium": bool(self.premium()), "everyS": READING_EVERY_S,
+        return {"limit": self.limit(), "everyS": READING_EVERY_S,
                 "combos": [{"symbol": c.symbol, "root": c.root, "active": c in active,
                             **state.get(str(c), {})} for c in self.combos]}
 

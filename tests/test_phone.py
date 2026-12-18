@@ -121,8 +121,7 @@ class GateTest(unittest.TestCase):
     def setUp(self):
         self.dir = tempfile.TemporaryDirectory()
         self.phones = Phones(Path(self.dir.name) / "phones.json")
-        self.premium = True
-        self.gate = PhoneGate(None, self.phones, lambda: self.premium)
+        self.gate = PhoneGate(None, self.phones)
 
     def tearDown(self):
         self.dir.cleanup()
@@ -212,15 +211,6 @@ class GateTest(unittest.TestCase):
                      "/api/license/callback", "/api/phone", "/api/phone/x", "/api/tape/upload"):
             status, _, _, reached = call(self.gate, path=path, token=token)
             self.assertEqual((status, reached), (403, False), path)
-
-    def test_premium_only(self):
-        token = self.paired()
-        self.premium = False
-        status, _, _, reached = call(self.gate, path="/api/modules", token=token)
-        self.assertEqual((status, reached), (403, False))
-        code = self.phones.start_pairing("192.168.1.20")
-        status, _, _, _ = call(self.gate, path="/pair", query=f"code={code}".encode())
-        self.assertEqual(status, 403)
 
     def test_no_websockets(self):
         sent, reached = call(self.gate, path="/ws", token=self.paired(), scope_type="websocket")

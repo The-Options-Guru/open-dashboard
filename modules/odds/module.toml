@@ -3,7 +3,7 @@
 # event_odds connection (Polymarket). See server/modules.py for the fields.
 title = "Odds"
 order = 65
-tier = "premium"
+tier = "free"
 requires = ["event_odds"]
 scripts = ["odds.js"]
 styles = ["odds.css"]

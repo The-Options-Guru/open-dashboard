@@ -67,7 +67,7 @@ class MapList(unittest.TestCase):
 class MapRoute(unittest.TestCase):
     def test_module_toml(self):
         m = module()
-        self.assertEqual((m.title, m.tier, m.requires), ("Map", "premium", ["quote_board"]))
+        self.assertEqual((m.title, m.tier, m.requires), ("Map", "free", ["quote_board"]))
 
     def test_board(self):
         fake = FakeBoard()

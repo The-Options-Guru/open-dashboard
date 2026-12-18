@@ -85,9 +85,9 @@ class Plan(unittest.TestCase):
         args, _ = self.job({"ibkr": big}, combos).plan()
         self.assertEqual(args[:4], ["--book", "ES,NQ,RTY", "--stock-book", "SPY,QQQ"])
 
-    def test_off_without_ibkr_premium_or_in_app(self):
+    def test_off_without_ibkr_or_in_app_or_while_paused(self):
         self.assertIn("no IBKR", self.job({"tastytrade": TASTY}).plan()[1])
-        self.assertIn("Premium", self.job({"ibkr": IBKR}, allowed=lambda: False).plan()[1])
+        self.assertIn("paused", self.job({"ibkr": IBKR}, allowed=lambda: False).plan()[1])
         self.assertIn("in_app", self.job({"ibkr": IBKR}, settings={"recorder": {"in_app": False}}).plan()[1])
 
     def test_frozen_command(self):

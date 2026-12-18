@@ -26,10 +26,9 @@ them, by the AI or pasted from someone else, are files in their charts
 folder, so an update adds and fixes built-ins without touching theirs. The
 two never share an id: built-ins are od.<name>, the member's my.<random>.
 
-A free copy gets the GEX tab's own chart, 5-minute regular-session bars
-and nothing to set: any other timeframe, extended hours, saving settings
-and anything about indicators answer 402 like a premium tab's routes
-(server/license.py).
+Every copy gets all of it: any timeframe, extended hours, its settings and
+indicators. Without saved settings a chart starts on 5-minute bars
+(default_settings).
 
 The settings live in the member's folder (core/paths.py, PATHS.charts),
 never the program's, so updating the app keeps them. Both charts read the
@@ -52,11 +51,10 @@ from connectors import ConnectorError, NotConnected
 from core import ai, bars as tfs
 from core.sessions import ET, in_overnight, is_future, is_market_hours, now_et
 from server import params
-from .license import PremiumRequired
 
 log = logging.getLogger("open-dashboard")
 
-FREE_TIMEFRAME = "5m"     # the GEX tab's chart, on a free copy
+FREE_TIMEFRAME = "5m"     # a chart with nothing saved yet
 CACHE_S = {"1min": 60}    # during market hours; other sizes CACHE_OPEN_S
 CACHE_OPEN_S = 300
 CACHE_CLOSED_S = 15 * 60
@@ -376,14 +374,11 @@ class MyIndicators:
                 return False
 
 
-def make_router(connections, folder, license=None, builtin_folder=None) -> APIRouter:
+def make_router(connections, folder, builtin_folder=None) -> APIRouter:
     router = APIRouter()
     service = BarService(connections)
     store = ChartSettings(folder)
     mine = MyIndicators(folder)
-
-    def premium() -> bool:
-        return license is None or license.premium
 
     @router.get("/api/chart/bars")
     def chart_bars(request: Request):
@@ -395,8 +390,6 @@ def make_router(connections, folder, license=None, builtin_folder=None) -> APIRo
         ext = request.query_params.get("ext")
         extended = ext in ("1", "2", "true")
         overnight = ext == "2"   # extended hours and a stock's overnight session
-        if (tf.label != FREE_TIMEFRAME or extended) and not premium():
-            raise PremiumRequired("chart")
         try:
             got = service.get(symbol, tf, extended, overnight)
         except LookupError as e:
@@ -405,12 +398,10 @@ def make_router(connections, folder, license=None, builtin_folder=None) -> APIRo
 
     @router.get("/api/chart/settings")
     def get_settings():
-        return {**(store.read() if premium() else default_settings()), "editable": premium()}
+        return {**store.read(), "editable": True}
 
     @router.put("/api/chart/settings")
     async def put_settings(request: Request):
-        if not premium():
-            raise PremiumRequired("chart")
         raw = await request.body()
         if len(raw) > MAX_SETTINGS_BYTES:
             return JSONResponse({"error": "settings too large"}, 413)
@@ -423,15 +414,11 @@ def make_router(connections, folder, license=None, builtin_folder=None) -> APIRo
 
     @router.get("/api/chart/indicators")
     def list_indicators():
-        if not premium():
-            raise PremiumRequired("chart")
         return {"builtin": builtin_indicators(builtin_folder) if builtin_folder else [],
                 "mine": mine.all()}
 
     @router.put("/api/chart/indicators/{ind_id}")
     async def save_indicator(ind_id: str, request: Request):
-        if not premium():
-            raise PremiumRequired("chart")
         raw = await request.body()
         if len(raw) > MAX_CODE_BYTES * 2:
             return JSONResponse({"error": "indicator too large"}, 413)
@@ -448,8 +435,6 @@ def make_router(connections, folder, license=None, builtin_folder=None) -> APIRo
 
     @router.post("/api/chart/ai-indicator")
     async def ai_indicator(request: Request):
-        if not premium():
-            raise PremiumRequired("chart")
         try:
             body = await request.json()
         except ValueError:
@@ -504,8 +489,6 @@ def make_router(connections, folder, license=None, builtin_folder=None) -> APIRo
 
     @router.delete("/api/chart/indicators/{ind_id}")
     def delete_indicator(ind_id: str):
-        if not premium():
-            raise PremiumRequired("chart")
         if not MINE_ID.match(ind_id):
             return JSONResponse({"error": "only your own indicators can be removed"}, 400)
         if not mine.delete(ind_id):

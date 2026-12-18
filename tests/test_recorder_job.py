@@ -280,8 +280,8 @@ class SavedList(unittest.TestCase):
         self.assertFalse(rj.Recording({}, self.path).in_settings)
         self.assertFalse(rj.Recording({"recorder": {"in_app": True}}, self.path).in_settings)
 
-    def test_a_free_copy_records_the_first_symbol_and_premium_every_one(self):
-        limit = [rj.FREE_LIMIT]
+    def test_a_limit_records_the_first_symbols_and_none_every_one(self):
+        limit = [1]
         rec = rj.Recording({}, self.path, limit=lambda: limit[0])
         spx, iwm, qqq = Combo("SPX", "SPXW"), Combo("IWM", "IWM"), Combo("QQQ", "QQQ")
         rec.save([spx, iwm, qqq], [spx, qqq])

@@ -7,7 +7,7 @@ and answers the routes that belong to no one tab:
                                    (server/connections_api.py)
     /api/about/*                   the terms and their acknowledgement (server/about.py)
     /api/modules                   the tabs
-    /api/license/*                 free or premium, and signing in (server/license.py)
+    /api/license/*                 the Discord sign-in, for the members' chat (server/license.py)
     /api/chart/*                   the charts' bars and settings (server/charts.py)
     /api/updates/*                 a newer version, and installing it (server/updates.py)
     /api/phone*, /api/viewer       watching from a paired phone (server/phone.py)
@@ -41,9 +41,9 @@ from . import about, charts, connections_api, diagnostics, forget, license, phon
 from .config import load_settings
 from .guard import LocalOnly
 from . import remote as remote_data
-from .license import FREE, License, PremiumRequired
+from .license import License, PremiumRequired
 from .book_job import BookJob
-from .recorder_job import FREE_LIMIT as FREE_RECORDING_LIMIT, ExtraRecorders, RecorderJob, Recording
+from .recorder_job import ExtraRecorders, RecorderJob, Recording
 from .source_test import CaptureJob, CaptureStore, SourceTest, TestSettings
 from .modules import describe as describe_modules, discover as discover_modules, mount as mount_modules
 from .store import InsiderKeep, Store
@@ -82,7 +82,6 @@ connections_state.problem = connection_problem
 app_license = License(settings, saved.Secrets())
 # Each tab lives in modules/<name>/ (server/modules.py); mounted further down.
 MODULES = discover_modules(PATHS.modules)
-_RECORDER_FREE = any(m.name == "recorder" and m.tier == FREE for m in MODULES)
 
 
 def futures_source(conns) -> str | None:
@@ -131,9 +130,8 @@ def recorder_streams(conns, cid: str | None) -> int | None:
 
 
 def recording_allowed() -> bool:
-    """The recorders and tape uploads follow the Recorder tab's tier: while
-    it is premium, a free copy records nothing."""
-    return _RECORDER_FREE or app_license.premium
+    """Tape uploads: always taken (server/tape.py checks who may send)."""
+    return True
 
 
 # Recorded data from another computer (server/remote.py): a pairing made on
@@ -144,19 +142,17 @@ remote = remote_data.Remote(_remote.get("url", ""), _remote.get("token", ""), PA
 
 
 def recorders_allowed() -> bool:
-    """This copy's own recorders: as recording_allowed, and paused while the
+    """This copy's own recorders: paused while the
     Recorder tab is another computer's (server/remote.py), which records
     instead: what they'd record here wouldn't be shown, and both would
     stream from the same accounts."""
-    return recording_allowed() and not remote.active
+    return not remote.active
 
 
 try:
-    # What the recorder records: the app's saved list, else settings.toml.
-    # A free copy records one symbol; premium as many as the vendor's stream takes.
-    recording = Recording(settings, PATHS.recording,
-                          limit=lambda: None if app_license.premium else FREE_RECORDING_LIMIT,
-                          hours_path=PATHS.recording_hours)
+    # What the recorder records: the app's saved list, else settings.toml,
+    # as many symbols as the vendor's stream takes.
+    recording = Recording(settings, PATHS.recording, hours_path=PATHS.recording_hours)
     recorder = RecorderJob(PATHS.app, settings, recording, connections.serving("trade_stream"),
                            PATHS.recorder_logs, allowed=recorders_allowed)
     # The futures on the list, over the futures session (server/recorder_job.py).
@@ -220,14 +216,6 @@ def _restart_recorders(why: str) -> None:
         source_test.capture.wake()
 
 
-def _license_changed() -> None:
-    """Signing in starts the recorders at once; signing out stops them, and
-    the phone listener (server/phone.py)."""
-    phone_access.sync()
-    _restart_recorders("premium changed")
-
-
-app_license.on_change(_license_changed)
 # Reading another computer's recordings pauses this one's recorders; back
 # to this computer's starts them again.
 remote.on_change(lambda: _restart_recorders("recorded data from another computer switched"))
@@ -382,7 +370,7 @@ app.include_router(diagnostics.make_router(app_license, connections, PATHS.serve
                                            PATHS.recorder_logs))
 # Paired phones watching through a second listener (server/phone.py).
 phone_access = phone.PhoneAccess(
-    app, phone.Phones(PATHS.phones), lambda: app_license.premium,
+    app, phone.Phones(PATHS.phones),
     port=int(settings.get("phone", {}).get("port", phone.DEFAULT_PORT)))
 app.include_router(phone.make_router(phone_access))
 
@@ -418,7 +406,7 @@ def modules_info():
 app.include_router(license.make_router(app_license))
 app.include_router(remote_data.make_router(remote))
 # The charts' bars and settings, shared by the Chart and GEX tabs.
-app.include_router(charts.make_router(connections, PATHS.charts, app_license, PATHS.web / "indicators"))
+app.include_router(charts.make_router(connections, PATHS.charts, PATHS.web / "indicators"))
 
 
 @app.get("/api/{rest:path}")

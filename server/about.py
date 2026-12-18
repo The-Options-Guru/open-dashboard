@@ -2,8 +2,9 @@
 About tab.
 
     GET  /api/about                  the app's version, the terms, whether
-                                     they've been acknowledged, and where
-                                     the user's things are kept
+                                     they've been acknowledged, where the
+                                     user's things are kept, and where to
+                                     support the project
     POST /api/about/acknowledge      {version}: the user has read and agreed
     GET  /api/about/notices          THIRD-PARTY-NOTICES.txt, as text; 404
                                      run from source, where there is none
@@ -24,6 +25,10 @@ from fastapi.responses import JSONResponse, PlainTextResponse
 
 from core.paths import Paths
 from core.version import VERSION
+
+# Where people can support the project (Patreon or the like), for the About
+# tab's card and the page's support line (js/support.js). None shows neither.
+SUPPORT_URL: str | None = None
 
 # Where connectors/saved.py's keys go (keyring), for the About tab.
 KEYS = {"win32": "Windows Credential Manager", "darwin": "the Keychain (Keychain Access)"}
@@ -56,6 +61,7 @@ def make_router(paths: Paths) -> APIRouter:
             "version": version,
             "acknowledged": ack.get("version") == version,
             "acknowledgedAt": ack.get("at") if ack.get("version") == version else None,
+            "support": SUPPORT_URL,
             "where": {"folder": str(paths.user), "settings": str(paths.settings),
                       # Optional, and most copies have none (server/config.py).
                       "settingsExists": paths.settings.is_file(),

@@ -1,4 +1,4 @@
-"""Watching the dashboard from a phone (Premium).
+"""Watching the dashboard from a phone.
 
 The app's own server listens on this computer only (127.0.0.1). When the
 member switches phone access on (About tab), a second listener starts on
@@ -24,8 +24,6 @@ it, and only to watch:
   phone would, and it alone may change something here: the Recorder tab
   (COMPUTER_WRITES), so the computer it shows on can run this one's
   recorder. Its token never reaches a browser.
-- **Premium.** The listener runs only while this copy is premium, and every
-  request checks again.
 
 Away from home the phone reaches the computer over the member's own private
 network (Tailscale, on the computer or on the home router): nothing goes
@@ -276,8 +274,8 @@ class PhoneGate:
     """The phone listener's front door (ASGI): pairing, then paired phones
     only, then watching only, in front of the app."""
 
-    def __init__(self, app, phones: Phones, premium):
-        self.app, self.phones, self.premium = app, phones, premium
+    def __init__(self, app, phones: Phones):
+        self.app, self.phones = app, phones
 
     @staticmethod
     async def _send(send, status: int, body: bytes, ctype: str, extra=()) -> None:
@@ -301,9 +299,6 @@ class PhoneGate:
             return await self.app(scope, receive, send)
         path = scope.get("path", "")
         headers = {k.decode("latin-1").lower(): v.decode("latin-1") for k, v in scope["headers"]}
-        if not self.premium():
-            return await self._refuse(send, path, 403, "Premium only",
-                                      "Watching from a phone is part of Premium.")
         if path == "/pair":
             q = parse_qs(scope.get("query_string", b"").decode("latin-1"))
             code = q.get("code", [""])[0]
@@ -348,11 +343,11 @@ class PhoneGate:
 
 
 class PhoneAccess:
-    """The switch and the listener: runs while switched on and premium."""
+    """The switch and the listener: runs while switched on."""
 
-    def __init__(self, app, phones: Phones, premium, port: int = DEFAULT_PORT, host: str = "0.0.0.0"):
-        self.phones, self.premium, self.port, self.host = phones, premium, port, host
-        self.gate = PhoneGate(app, phones, premium)
+    def __init__(self, app, phones: Phones, port: int = DEFAULT_PORT, host: str = "0.0.0.0"):
+        self.phones, self.port, self.host = phones, port, host
+        self.gate = PhoneGate(app, phones)
         self.lock = threading.Lock()
         self.server: uvicorn.Server | None = None
         self.thread: threading.Thread | None = None
@@ -363,9 +358,9 @@ class PhoneAccess:
         return bool(self.server and self.server.started and self.thread and self.thread.is_alive())
 
     def sync(self) -> None:
-        """Start or stop the listener to match the switch and the tier."""
+        """Start or stop the listener to match the switch."""
         with self.lock:
-            want = self.phones.enabled and self.premium()
+            want = self.phones.enabled
             running = self.thread is not None and self.thread.is_alive()
             if want and not running:
                 self._start()
@@ -406,7 +401,7 @@ class PhoneAccess:
         self.server = self.thread = None
 
     def status(self) -> dict:
-        return {"enabled": self.phones.enabled, "premium": bool(self.premium()), "port": self.port,
+        return {"enabled": self.phones.enabled, "port": self.port,
                 "listening": self.listening, "error": self.error, "addresses": addresses(),
                 "phones": self.phones.listed(), "waiting": self.phones.waiting()}
 
@@ -431,8 +426,6 @@ def make_router(access: PhoneAccess) -> APIRouter:
     async def switch(request: Request):
         body = await request.json()
         on = isinstance(body, dict) and body.get("enabled") is True
-        if on and not access.premium():
-            return JSONResponse({"error": "Watching from a phone is part of Premium.", "premium": True}, 402)
         access.phones.set_enabled(on)
         access.sync()
         # Give the listener a moment, so the answer says whether it started.

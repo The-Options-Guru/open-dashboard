@@ -2,7 +2,7 @@
 # explains; it never advises (core/ai/prompt.py has the one system prompt).
 title = "AI"
 order = 40
-tier = "premium"
+tier = "free"
 requires = ["llm"]
 # GEX snapshot, chain, insider filings, headlines, earnings, the economic
 # calendar and event odds sent as context; the tape needs none

@@ -27,8 +27,8 @@
 // provider for a box nobody opened. The model asked is the one picked on
 // the AI tab, at the detail picked there (common.js).
 //
-// This script loads with the AI tab, which loads only on a Premium copy
-// with an AI connection: without either, no tab has the button. Nor has a
+// This script loads with the AI tab, which loads only with an AI
+// connection: without one, no tab has the button. Nor has a
 // tab that didn't load itself (no data provider for it, say).
 
 (function () {

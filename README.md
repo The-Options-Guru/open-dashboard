@@ -4,12 +4,13 @@ A local options dashboard: gamma exposure, levels, heatmaps,
 aggressor flow, an option chain and an AI assistant that explains them. A
 trading platform without the trading.
 
-It runs on your machine and uses your own accounts. Data goes only to the
-services you connect: your data provider, and your AI provider if you use the
-AI tab. Nothing about your data, keys or use comes to us. The only calls
-to us are signing in with Discord to unlock Premium, which checks your role
-and stores nothing, and the **Chat** tab, which passes the messages you
-choose to send on to our Discord server.
+Free and open source (GNU GPL v3). It runs on your machine and uses your own
+accounts. Data goes only to the services you connect: your data provider, and
+your AI provider if you use the AI tab. Nothing about your data, keys or use
+comes to us. The only calls to us are the look for a newer version, and, for
+members of our Discord server, signing in with Discord (which checks your role
+and stores nothing) and the **Chat** tab, which passes the messages you choose
+to send on to our Discord server.
 
 > Open Dashboard is a hobby project, provided as is. It gives no financial
 > advice and never places trades. See the [terms](LICENSE.md).
@@ -22,9 +23,7 @@ shortcut. The installer isn't code-signed yet, so Windows SmartScreen may
 warn: choose *More info*, then *Run anyway*. Installing a newer version over
 an older one keeps your connections, keys and data.
 
-**From source** (development only; the source isn't distributed). Needs
-Python 3.11+. A source copy runs as Premium; set `preview = "free"` under
-`[license]` in settings.toml to see what a free user sees.
+**From source.** Needs Python 3.11+.
 
     pip install --no-deps -r requirements-lock.txt
     python -m server
@@ -34,16 +33,16 @@ Agree to the terms, then add your accounts on the **Connections** tab. It's
 also at http://127.0.0.1:8787/ in your browser while it runs, and with
 `window = false` under `[server]` in settings.toml it uses the browser instead.
 
-## Free and Premium
+## Free, and how to support it
 
-The **GEX**, **Chain**, **Flow** and **Recorder** tabs are free for anyone.
-**AI**, **Insiders** and every new tab are Premium, a benefit of membership
-in our Discord community. On a locked tab, choose *Sign in with Discord*: the
-license service checks your member role and unlocks this PC. About once a
-week the app rechecks the role in the background, and from 2027-01-01
-Premium lasts only while the membership does (within about two weeks of it
-ending). The About tab shows which you have and can sign out. How it works:
-`server/license.py` and `license-service/`.
+Everything is free: every tab, the recorder, watching from your phone and
+recording on another computer. If it helps you, the About tab has a link to
+support the project.
+
+One tab needs a sign-in: **Chat**, our Discord server's members' channel
+inside the app. Members choose *Sign in with Discord* there; the sign-in
+service checks the member role and remembers this PC, rechecking about once a
+week. How it works: `server/license.py`.
 
 ## Your keys
 

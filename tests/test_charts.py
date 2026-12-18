@@ -16,7 +16,6 @@ from fastapi.testclient import TestClient
 from connectors import ConnectorError, Connections, NotConnected
 from core import ai, bars as tfs
 from server import charts
-from server.license import PremiumRequired
 
 
 def minute_bars(day, minutes, start="09:30"):
@@ -156,22 +155,15 @@ class FakeLLM:
         yield from (reply[:5], reply[5:])
 
 
-class Lic:
-    def __init__(self, premium):
-        self.premium = premium
-
-
 class Routes(unittest.TestCase):
     def setUp(self):
         self._tmp = tempfile.TemporaryDirectory()
         self.addCleanup(self._tmp.cleanup)
         self.folder = Path(self._tmp.name) / "charts"
 
-    def client(self, conns, premium=True):
+    def client(self, conns):
         app = FastAPI()
-        app.add_exception_handler(PremiumRequired, lambda req, e: JSONResponse({"module": e.module}, 402))
-        self.lic = Lic(premium)
-        app.include_router(charts.make_router(conns, self.folder, self.lic))
+        app.include_router(charts.make_router(conns, self.folder))
         return TestClient(app)
 
     def test_bars_at_a_timeframe(self):
@@ -227,15 +219,13 @@ class Routes(unittest.TestCase):
         self.assertEqual(res.status_code, 502)
         self.assertIn("didn't answer", res.json()["error"])
 
-    def test_a_free_copy_gets_five_minute_bars_and_no_settings(self):
-        c = self.client(Connections({"a": FakeBars()}, {"bars": "a"}), premium=False)
-        self.assertEqual(c.get("/api/chart/bars?symbol=SPY&tf=5m").status_code, 200)
-        self.assertEqual(c.get("/api/chart/bars?symbol=SPY").status_code, 200)
-        self.assertEqual(c.get("/api/chart/bars?symbol=SPY&tf=1h").status_code, 402)
-        self.assertEqual(c.get("/api/chart/bars?symbol=SPY&tf=5m&ext=1").status_code, 402)
-        self.assertEqual(c.put("/api/chart/settings", json={"timeframe": "1h"}).status_code, 402)
+    def test_every_copy_gets_every_timeframe_and_its_settings(self):
+        c = self.client(Connections({"a": FakeBars()}, {"bars": "a"}))
+        for q in ("tf=5m", "", "tf=1h", "tf=5m&ext=1"):
+            self.assertEqual(c.get("/api/chart/bars?symbol=SPY&" + q).status_code, 200, q)
         got = c.get("/api/chart/settings").json()
-        self.assertEqual((got["timeframe"], got["editable"]), ("5m", False))
+        self.assertEqual((got["timeframe"], got["editable"]), ("5m", True))
+        self.assertEqual(c.put("/api/chart/settings", json={"timeframe": "1h"}).status_code, 200)
 
     def test_settings_are_kept_in_the_members_folder(self):
         c = self.client(Connections({}, {}))
@@ -250,11 +240,6 @@ class Routes(unittest.TestCase):
         self.assertTrue(saved["extended"])
         self.assertEqual(saved["indicators"][0]["params"], {"length": 20})
         self.assertNotIn("junk", saved)
-        self.assertEqual(c.get("/api/chart/settings").json()["timeframes"], ["3m", "2h"])
-        # Going free hides them without losing them.
-        self.lic.premium = False
-        self.assertEqual(c.get("/api/chart/settings").json()["timeframes"], [])
-        self.lic.premium = True
         self.assertEqual(c.get("/api/chart/settings").json()["timeframes"], ["3m", "2h"])
 
     def test_anchors_are_kept_for_each_symbol(self):
@@ -322,8 +307,7 @@ class Routes(unittest.TestCase):
             {"id": "od.a", "file": "a.js", "version": 2, "verified": "2030-01-02"},
             {"id": "od.gone", "file": "gone.js", "version": 1}]}), encoding="utf-8")
         app = FastAPI()
-        app.add_exception_handler(PremiumRequired, lambda req, e: JSONResponse({"module": e.module}, 402))
-        app.include_router(charts.make_router(Connections({}, {}), self.folder, Lic(True), builtin))
+        app.include_router(charts.make_router(Connections({}, {}), self.folder, builtin))
         c = TestClient(app)
         got = c.get("/api/chart/indicators").json()
         self.assertEqual(got["builtin"], [{"id": "od.a", "version": 2, "verified": "2030-01-02",
@@ -353,13 +337,7 @@ class Routes(unittest.TestCase):
         self.assertEqual(c.delete("/api/chart/indicators/my.abc123").status_code, 404)
         self.assertEqual(c.get("/api/chart/indicators").json()["mine"], [])
 
-    def test_a_free_copy_has_no_indicators(self):
-        c = self.client(Connections({}, {}), premium=False)
-        self.assertEqual(c.get("/api/chart/indicators").status_code, 402)
-        self.assertEqual(c.put("/api/chart/indicators/my.abc123", json={"name": "x", "code": "x"}).status_code, 402)
-        self.assertEqual(c.delete("/api/chart/indicators/my.abc123").status_code, 402)
-
-    def ai_client(self, replies, premium=True):
+    def ai_client(self, replies):
         """The routes, with an AI connection whose models answer `replies` in
         turn (an Exception is a model failing)."""
         web = Path(self._tmp.name) / "web"
@@ -369,9 +347,8 @@ class Routes(unittest.TestCase):
         (web / "indicators" / "index.json").write_text('{"indicators": []}', encoding="utf-8")
         llm = FakeLLM(replies)
         app = FastAPI()
-        app.add_exception_handler(PremiumRequired, lambda req, e: JSONResponse({"module": e.module}, 402))
         app.include_router(charts.make_router(Connections({"ai": llm}, {"llm": "ai"}), self.folder,
-                                              Lic(premium), web / "indicators"))
+                                              web / "indicators"))
         return TestClient(app), llm
 
     def test_the_ai_writes_an_indicator(self):
@@ -466,20 +443,16 @@ class Routes(unittest.TestCase):
         self.assertIn("no indicator", res.json()["error"])
         self.assertIn("trade call", res.json()["error"])
 
-    def test_bad_requests_and_free_copies(self):
+    def test_bad_requests(self):
         c, llm = self.ai_client(["```js\nindicator({})\n```"])
         self.assertEqual(c.post("/api/chart/ai-indicator", json={"request": " "}).status_code, 400)
         self.assertEqual(c.post("/api/chart/ai-indicator", json={"request": "x" * 2001}).status_code, 400)
         self.assertEqual(llm.asked, [])
-        app = FastAPI()
-        app.add_exception_handler(PremiumRequired, lambda req, e: JSONResponse({"module": e.module}, 402))
-        app.include_router(charts.make_router(Connections({}, {}), self.folder, Lic(False)))
-        self.assertEqual(TestClient(app).post("/api/chart/ai-indicator", json={"request": "x"}).status_code, 402)
 
     def test_no_ai_connected(self):
         app = FastAPI()
         app.add_exception_handler(NotConnected, lambda req, e: JSONResponse({"error": str(e)}, 503))
-        app.include_router(charts.make_router(Connections({}, {}), self.folder, Lic(True)))
+        app.include_router(charts.make_router(Connections({}, {}), self.folder))
         self.assertEqual(TestClient(app).post("/api/chart/ai-indicator", json={"request": "x"}).status_code, 503)
 
     def test_a_damaged_file_starts_over(self):
