@@ -1,8 +1,9 @@
 # Open Dashboard
 
-A local options dashboard: gamma exposure, levels, heatmaps,
-aggressor flow, an option chain and an AI assistant that explains them. A
-trading platform without the trading.
+A local options dashboard that works with the data sources you already use:
+gamma exposure, levels, heatmaps, aggressor flow, order flow, an option chain
+and an AI assistant that explains them, from your broker, free delayed data,
+or several sources at once. A trading platform without the trading.
 
 Free and open source (GNU GPL v3). It runs on your machine and uses your own
 accounts. Data goes only to the services you connect: your data provider, and
@@ -24,6 +25,44 @@ to send on to our Discord server.
 | ![Ask AI on the Flow tab](docs/images/ask-ai-on-flow-nvda.png) **AI:** ask about what's on screen, with your own AI | ![S&P 500 market map](docs/images/market-map-dark.png) **Market map:** the S&P 500 by sector |
 
 More in [the screenshots](docs/screenshots.md).
+
+## Works with the data sources you already have
+
+Open Dashboard isn't tied to one broker or data vendor. Connect whichever
+accounts you have, as many as you like, and mix them: quotes from one,
+option chains from another, the live tape from a third. Each tab asks for a
+*kind* of data (option chains, quotes, a trade stream), never a vendor, so
+everything works with any source that provides it. On the **Connections**
+tab, *Who provides what* lets you pick the source for each kind when more
+than one can.
+
+No account at all? Start with the free, delayed sources (Cboe, Yahoo) and
+add a broker later.
+
+| Source | What it provides | Account |
+|---|---|---|
+| **tastytrade** | Quotes, price history, option chains, live time & sales (options, stocks and futures) | Brokerage account |
+| **Tradier** | Quotes, price history, option chains, live time & sales (options and stocks) | Brokerage account |
+| **Interactive Brokers** (IB Gateway) | Quotes, price history, option chains, live time & sales, futures, the order book | Brokerage account |
+| **Schwab** | Quotes, price history, option chains | Brokerage account + developer app |
+| **thinkorswim** (TOS RTD, Windows) | Quotes and option chains, from your running thinkorswim | Schwab account |
+| **Cboe** | Quotes, price history, option chains, delayed | Free, no key |
+| **Yahoo Finance** | Quotes, price history, option chains, delayed | Free, no key |
+| **Finnhub** | News, earnings calendar, company profiles | Free key |
+| **Massive** | News with sentiment | Free key |
+| **SEC EDGAR** | Insider filings (Form 4) | Free, your email |
+| **FRED** | Economic calendar | Free key |
+| **Polymarket** | Prediction-market odds | Free, no key |
+| **OpenRouter**, **Ollama**, **Google AI Studio**, **Anthropic**, **OpenAI** | The AI that answers your questions (Ollama can run on your own computer) | Your own key, or free tiers |
+
+Your keys go into your computer's own key store, and the app talks to each
+service directly: your data stays between you and your provider, under your
+own agreement with them.
+
+**Adding a source** is one file in `connectors/`: say which kinds of data it
+provides, and every tab that uses them works with it. See
+[docs/writing-a-connector.md](docs/writing-a-connector.md). New tabs are just
+as self-contained: [docs/writing-a-module.md](docs/writing-a-module.md).
 
 ## Install
 
