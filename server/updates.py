@@ -8,8 +8,17 @@
     POST /api/updates/download   fetch the newer version's installer
     POST /api/updates/install    run it and close the app; it reopens updated
 
-A release is an installer and a manifest, both kept by the license service
-(license-service/, its R2 bucket) and put there by packaging/publish.py:
+A release is an installer and a manifest, both files of a GitHub release
+(GITHUB_RELEASES), the manifest added by packaging/release.py:
+
+    GET <releases>/latest/download/OpenDashboard-update-<platform>.txt   the manifest
+    GET <releases>/download/beta/OpenDashboard-update-<platform>.txt     the beta channel's
+    GET <releases>/download/v<version>/<file>                           the installer
+
+GitHub's "latest" is the newest published release that isn't a pre-release;
+the beta channel's manifests sit on a pre-release tagged "beta". An update
+service of the older kind (the license service's R2 bucket, where versions up
+to 0.9.77 look) still works when settings.toml names it ([updates] url):
 
     GET <service>/update/<platform>/<channel>   the manifest
     GET <service>/update/<platform>/<file>      the installer
@@ -49,6 +58,10 @@ settings.toml, all optional:
     [updates]
     check = false       # never look
     channel = "beta"    # the builds published for testing first
+    url = "https://..." # an update service of the older kind instead of GitHub
+
+A copy installed from the Linux .deb (in /opt/open-dashboard, the system's)
+can't replace itself: it is given the release's page, to pick the .deb.
 """
 
 import base64
@@ -66,8 +79,6 @@ from pathlib import Path
 from core import ed25519
 from core.version import VERSION
 
-from .license import SERVICE_URL
-
 log = logging.getLogger("open-dashboard")
 
 # The release key's public half (packaging/make_release_key.py). Never
@@ -75,6 +86,14 @@ log = logging.getLogger("open-dashboard")
 PUBLIC_KEY = bytes.fromhex("06fc0799fc09e3855cb28f70ca5dde8ddc79512a5351efbb96a14f47a4d7363a")
 
 PLATFORM = "windows" if sys.platform == "win32" else "mac" if sys.platform == "darwin" else "linux"
+# Where releases are published, and each platform's manifest's name on one.
+GITHUB_RELEASES = "https://github.com/The-Options-Guru/open-dashboard/releases"
+BETA_TAG = "beta"
+PACKAGED = "/opt/open-dashboard/"   # the .deb's folder (packaging/build.py deb())
+
+
+def manifest_name(platform: str) -> str:
+    return f"OpenDashboard-update-{platform}.txt"
 CHANNELS = ("latest", "beta")
 MANIFEST_VERSION = 1
 MANIFEST_MAX = 64_000          # bytes of manifest read
@@ -318,12 +337,17 @@ class Updates:
     def __init__(self, folder: Path, settings: dict, frozen: bool | None = None, get=None,
                  clock=time.time, version: str = VERSION, platform: str = PLATFORM,
                  public_key: bytes = PUBLIC_KEY, service_url: str | None = None,
-                 launch=None, busy=lambda: False, log_file: Path | None = None, replaceable=can_replace):
+                 launch=None, busy=lambda: False, log_file: Path | None = None, replaceable=can_replace,
+                 releases: str | None = None, executable: str | None = None):
         cfg = settings.get("updates", {})
         cfg = cfg if isinstance(cfg, dict) else {}
         self.frozen = bool(getattr(sys, "frozen", False)) if frozen is None else frozen
-        self.url = str(cfg.get("url") or (SERVICE_URL if service_url is None else service_url) or "").rstrip("/")
+        # An update service of the older kind, when one is named; else GitHub.
+        self.service = str(cfg.get("url") or service_url or "").rstrip("/")
+        self.releases = str(releases or GITHUB_RELEASES).rstrip("/")
+        self.url = self.service or self.releases
         self.enabled = bool(self.frozen and self.url and cfg.get("check", True))
+        self.packaged = str(executable or sys.executable).replace("\\", "/").startswith(PACKAGED)
         self.channel = cfg.get("channel") if cfg.get("channel") in CHANNELS else CHANNELS[0]
         self.folder, self.version, self.platform, self.public_key = folder, version, platform, public_key
         self.log_file = log_file or folder / "install.log"
@@ -379,18 +403,29 @@ class Updates:
 
     # -- looking --------------------------------------------------------------
 
-    def _fetch(self, path: str, **kw):
+    def _manifest_url(self) -> str:
+        if self.service:
+            return f"{self.service}/update/{self.platform}/{self.channel}"
+        where = "latest/download" if self.channel == CHANNELS[0] else f"download/{BETA_TAG}"
+        return f"{self.releases}/{where}/{manifest_name(self.platform)}"
+
+    def _file_url(self, version: str, file: str) -> str:
+        if self.service:
+            return f"{self.service}/update/{self.platform}/{file}"
+        return f"{self.releases}/download/v{version}/{file}"
+
+    def _fetch(self, url: str, **kw):
         get = self._get
         if get is None:
             import requests
             get = requests.get
-        return get(f"{self.url}/update/{self.platform}/{path}", timeout=TIMEOUT_S, **kw)
+        return get(url, timeout=TIMEOUT_S, **kw)
 
     def check(self) -> None:
         """Ask the service for the manifest; never raises."""
         found, problem = None, ""
         try:
-            res = self._fetch(self.channel)
+            res = self._fetch(self._manifest_url())
             if res.status_code == 404:
                 pass   # nothing published for this system
             elif res.status_code != 200:
@@ -465,7 +500,7 @@ class Updates:
         try:
             self.folder.mkdir(parents=True, exist_ok=True)
             digest, done = hashlib.sha256(), 0
-            res = self._fetch(m["file"], stream=True)
+            res = self._fetch(self._file_url(m["version"], m["file"]), stream=True)
             if res.status_code != 200:
                 raise ValueError(f"the update service answered {res.status_code}")
             with open(part, "wb") as f:
@@ -538,8 +573,12 @@ class Updates:
 
     # -- for the page ---------------------------------------------------------
 
-    def _link(self, file: str) -> str:
-        return f"{self.url}/update/{self.platform}/{file}"
+    def _link(self, version: str, file: str) -> str:
+        """Where the member downloads it by hand: the release's page for a
+        .deb copy (to pick the .deb), else the installer itself."""
+        if self.packaged and not self.service:
+            return f"{self.releases}/tag/v{version}"
+        return self._file_url(version, file)
 
     def status(self) -> dict:
         with self._lock:
@@ -549,9 +588,9 @@ class Updates:
                 "canInstall": self.can_install,
                 "checkedAt": self.checked_at, "problem": self.problem,
                 "available": m and {"version": m["version"], "released": m["released"], "notes": m["notes"],
-                                    "size": m["size"], "url": self._link(m["file"])},
+                                    "size": m["size"], "url": self._link(m["version"], m["file"])},
                 "phase": self.phase, "done": self.done, "error": self.error,
-                "failed": failed and {"version": failed["version"], "url": self._link(failed["file"])},
+                "failed": failed and {"version": failed["version"], "url": self._link(failed["version"], failed["file"])},
                 "recording": bool(self._busy()),
             }
 

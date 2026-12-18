@@ -1,4 +1,8 @@
-"""Publish a build to the members' apps:  python packaging/publish.py --notes "What's new"
+"""Publish a build to the license service's bucket:  python packaging/publish.py --notes "What's new"
+
+The older way, where versions up to 0.9.77 look for updates. Releases now go
+out on GitHub (docs/releasing.md, packaging/release.py, whose --r2 also does
+this for every system).
 
 Puts this version's installer (build/installer/, from build.py --installer)
 in the license service's R2 bucket, then a manifest naming it, signed with

@@ -8,8 +8,8 @@ or several sources at once. A trading platform without the trading.
 Free and open source (GNU GPL v3). It runs on your machine and uses your own
 accounts. Data goes only to the services you connect: your data provider, and
 your AI provider if you use the AI tab. Nothing about your data, keys or use
-comes to us. The only calls to us are the look for a newer version, and, for
-members of our Discord server, signing in with Discord (which checks your role
+comes to us. It looks for a newer version on this project's GitHub releases,
+and the only calls to us are, for members of our Discord server, signing in with Discord (which checks your role
 and stores nothing) and the **Chat** tab, which passes the messages you choose
 to send on to our Discord server.
 

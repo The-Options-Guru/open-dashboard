@@ -59,6 +59,75 @@ class Service:
         return Response(404)
 
 
+class GitHubTest(unittest.TestCase):
+    """Releases on GitHub (server/updates.py GITHUB_RELEASES): the manifest
+    from the latest release, or the beta pre-release, the installer from its
+    version's release."""
+
+    REL = "https://github.example/o/r/releases"
+
+    def setUp(self):
+        self._tmp = tempfile.TemporaryDirectory()
+        self.addCleanup(self._tmp.cleanup)
+        self.asked = []
+        self.manifest = updates.make_manifest(SECRET, fields())
+
+    def get(self, url, timeout=None, stream=False):
+        self.asked.append(url)
+        if url == f"{self.REL}/latest/download/OpenDashboard-update-windows.txt" and self.manifest:
+            return Response(text=self.manifest)
+        if url == f"{self.REL}/download/beta/OpenDashboard-update-windows.txt":
+            return Response(text=updates.make_manifest(SECRET, fields(version="0.9.19")))
+        if url == f"{self.REL}/download/v0.9.18/{NAME}":
+            return Response(body=INSTALLER)
+        return Response(404)
+
+    def make(self, settings=None, **kw):
+        return updates.Updates(Path(self._tmp.name) / "u", settings or {}, frozen=True, get=self.get,
+                               public_key=PUBLIC, version="0.9.17", platform="windows",
+                               launch=lambda path, log: None, releases=self.REL, **kw)
+
+    def test_the_latest_release_and_its_installer(self):
+        u = self.make()
+        u.check()
+        s = u.status()
+        self.assertEqual(s["available"]["version"], "0.9.18")
+        self.assertEqual(s["available"]["url"], f"{self.REL}/download/v0.9.18/{NAME}")
+        self.assertEqual(u.download(), "")
+        began = time.monotonic()
+        while u.status()["phase"] == updates.DOWNLOADING and time.monotonic() - began < 10:
+            time.sleep(0.01)
+        self.assertEqual(u.status()["phase"], updates.READY)
+        self.assertEqual(self.asked[-1], f"{self.REL}/download/v0.9.18/{NAME}")
+
+    def test_the_beta_channel_reads_the_beta_pre_release(self):
+        u = self.make({"updates": {"channel": "beta"}})
+        u.check()
+        self.assertEqual(u.status()["available"]["version"], "0.9.19")
+
+    def test_nothing_published_yet_is_no_problem(self):
+        self.manifest = None   # a private repository, or no release yet: 404
+        u = self.make()
+        u.check()
+        self.assertEqual((u.status()["available"], u.status()["problem"]), (None, ""))
+
+    def test_a_deb_copy_is_sent_to_the_release_page(self):
+        u = self.make(executable="/opt/open-dashboard/OpenDashboard")
+        u.check()
+        self.assertEqual(u.status()["available"]["url"], f"{self.REL}/tag/v0.9.18")
+
+    def test_an_older_kind_of_service_named_in_settings_still_works(self):
+        u = self.make({"updates": {"url": "https://service.example/"}})
+        u.check()
+        self.assertEqual(self.asked, ["https://service.example/update/windows/latest"])
+
+    def test_the_default_is_this_projects_releases(self):
+        self.assertEqual(updates.GITHUB_RELEASES, "https://github.com/The-Options-Guru/open-dashboard/releases")
+        u = updates.Updates(Path(self._tmp.name) / "d", {}, frozen=True, get=self.get, public_key=PUBLIC)
+        self.assertEqual(u._manifest_url(), updates.GITHUB_RELEASES + "/latest/download/" +
+                         updates.manifest_name(updates.PLATFORM))
+
+
 class ManifestTest(unittest.TestCase):
     def read(self, text, platform="windows"):
         return updates.read_manifest(text, PUBLIC, platform)

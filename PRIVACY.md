@@ -20,11 +20,12 @@ a tab's Ask AI box, goes to that provider with the market data you ticked.
 The app shows you that data before it's sent. Nothing goes to an AI unless
 you ask.
 
-**Looking for updates.** At start and every few hours the app asks our
-update service (open-dashboard-license.ogdevtools.workers.dev, on
-Cloudflare) whether there is a newer version. The request says only which
-system it's for (Windows, Mac or Linux) and which channel; nothing about you
-or your data. Like any website, Cloudflare sees your internet address. To
+**Looking for updates.** At start and every few hours the app reads a small
+file from this project's releases on GitHub to see whether there is a newer
+version, and downloads the new installer from there when you ask. The
+request says only which system it's for (Windows, Mac or Linux); nothing
+about you or your data. Like any website, GitHub sees your internet address.
+(Versions up to 0.9.77 asked our update service on Cloudflare instead.) To
 turn it off: on the About tab, untick **Look for new versions by itself**.
 **Check now** still works when you ask.
 
