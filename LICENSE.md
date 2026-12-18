@@ -9,7 +9,11 @@
 - Data and calculations can be wrong or late. Check before you rely on them.
 - You connect your own accounts and must follow those providers' terms,
   including not sharing their data with anyone else.
-- It sends no usage data anywhere. Other open-source licenses are on the
-  About tab.
+- Privacy: it collects no usage data and has no analytics. It talks to the
+  services you connect; looks for updates at start and every few hours,
+  sending only which system it's for (turn that off on the About tab); and
+  reaches our sign-in service and Discord only if you sign in for the
+  members' chat. Details: PRIVACY.md, with the source code.
+- Other open-source licenses are on the About tab.
 
 By installing or using Open Dashboard, you agree to these terms.

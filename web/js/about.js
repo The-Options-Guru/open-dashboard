@@ -278,7 +278,18 @@
     var notes = el("div");
     var bar = el("div", "about-bar");
     var msg = el("p", "conn-message");
-    [line, notes, bar, msg].forEach(function (n) { card.appendChild(n); });
+    // Looking by itself (server/updates.py set_auto): the privacy note's off switch.
+    var autoRow = el("label", "about-auto");
+    var autoBox = el("input");
+    autoBox.type = "checkbox";
+    autoRow.appendChild(autoBox);
+    autoRow.appendChild(document.createTextNode(" Look for new versions by itself, at start and every few " +
+      "hours. It sends nothing about you: only which system (Windows, Mac or Linux) it's for."));
+    autoBox.addEventListener("change", function () {
+      autoBox.disabled = true;
+      post("/api/updates/auto", { enabled: autoBox.checked }, "PUT").then(draw, function () { refresh(); });
+    });
+    [line, notes, bar, msg, autoRow].forEach(function (n) { card.appendChild(n); });
     var timer = null;
     var shown = "";   // the version whose notes are drawn
 
@@ -313,6 +324,9 @@
         tab.title = a ? "Version " + a.version + " is available" : "";
       }
       card.hidden = !s.enabled && !a && !s.failed;
+      autoRow.hidden = !s.enabled;
+      autoBox.checked = s.auto !== false;
+      autoBox.disabled = false;
       bar.textContent = "";
       msg.textContent = s.error || "";
       msg.className = "conn-message" + (s.error ? " error" : "");

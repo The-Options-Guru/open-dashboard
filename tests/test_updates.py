@@ -12,6 +12,7 @@ import tempfile
 import sys
 import time
 import unittest
+from unittest import mock
 from pathlib import Path
 
 from core import ed25519
@@ -120,6 +121,22 @@ class UpdatesTest(unittest.TestCase):
         self.assertEqual(s["available"]["url"], "https://service.example/update/windows/" + NAME)
         self.assertEqual(self.service.asked, ["https://service.example/update/windows/latest"])
         self.assertEqual((s["phase"], s["problem"], s["current"]), ("idle", "", "0.9.17"))
+
+    def test_looking_by_itself_can_be_switched_off_and_stays_off(self):
+        # The privacy note's off switch (PRIVACY.md, the About tab).
+        u = self.make()
+        self.assertTrue(u.status()["auto"])
+        u.set_auto(False)
+        self.assertFalse(self.make().status()["auto"], "kept across a restart")
+        with mock.patch.object(updates, "FIRST_CHECK_S", 0.01), mock.patch.object(updates, "CHECK_EVERY_S", 0.01):
+            u.start()
+            time.sleep(0.1)
+            u.stop()
+        self.assertEqual(self.service.asked, [], "never looked by itself")
+        u.check()   # Check now still works
+        self.assertEqual(len(self.service.asked), 1)
+        u.set_auto(True)
+        self.assertTrue(self.make().status()["auto"])
 
     def test_the_same_or_an_older_version_is_not(self):
         for version in ("0.9.18", "0.9.19", "1.0"):

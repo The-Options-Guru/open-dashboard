@@ -3,6 +3,8 @@
     GET  /api/updates            what's installed, what's available, and how
                                  far a download or install has got
     POST /api/updates/check      look for a newer version now
+    PUT  /api/updates/auto       {enabled}: look by itself, at start and
+                                 every few hours (on unless switched off)
     POST /api/updates/download   fetch the newer version's installer
     POST /api/updates/install    run it and close the app; it reopens updated
 
@@ -329,6 +331,13 @@ class Updates:
             launch = {"mac": run_mac_install, "linux": run_linux_install}.get(platform, run_installer)
         self.clock, self._get, self._launch, self._busy = clock, get, launch, busy
         self._replaceable = replaceable
+        # Looking by itself, at start and every few hours: the About tab's
+        # switch (auto.json), on unless switched off. "Check now" works either way.
+        self.auto = True
+        try:
+            self.auto = json.loads((folder / "auto.json").read_text("utf-8")).get("auto") is not False
+        except (OSError, ValueError, AttributeError):
+            pass
         self._lock = threading.Lock()
         self._stop = threading.Event()
         self.available: dict | None = None
@@ -415,12 +424,19 @@ class Updates:
         def run():
             wait = FIRST_CHECK_S
             while not self._stop.wait(wait):
-                self.check()
+                if self.auto:
+                    self.check()
                 wait = CHECK_EVERY_S
         threading.Thread(target=run, name="update-check", daemon=True).start()
 
     def stop(self) -> None:
         self._stop.set()
+
+    def set_auto(self, on: bool) -> None:
+        """Whether to look by itself (the About tab's switch)."""
+        self.auto = bool(on)
+        self.folder.mkdir(parents=True, exist_ok=True)
+        (self.folder / "auto.json").write_text(json.dumps({"auto": self.auto}), "utf-8")
 
     # -- downloading ----------------------------------------------------------
 
@@ -529,7 +545,8 @@ class Updates:
         with self._lock:
             m, failed = self.available, self.failed
             return {
-                "current": self.version, "enabled": self.enabled, "canInstall": self.can_install,
+                "current": self.version, "enabled": self.enabled, "auto": self.auto,
+                "canInstall": self.can_install,
                 "checkedAt": self.checked_at, "problem": self.problem,
                 "available": m and {"version": m["version"], "released": m["released"], "notes": m["notes"],
                                     "size": m["size"], "url": self._link(m["file"])},
@@ -541,7 +558,7 @@ class Updates:
 
 def make_router(updates: Updates, stop):
     """stop: stops the app (closes its window, or the server in the browser)."""
-    from fastapi import APIRouter
+    from fastapi import APIRouter, Request
     from fastapi.responses import JSONResponse
 
     router = APIRouter()
@@ -558,6 +575,12 @@ def make_router(updates: Updates, stop):
         if not updates.enabled:
             return answer("This copy doesn't look for updates.")
         updates.check()
+        return updates.status()
+
+    @router.put("/api/updates/auto")
+    async def auto(request: Request):
+        body = await request.json()
+        updates.set_auto(isinstance(body, dict) and body.get("enabled") is True)
         return updates.status()
 
     @router.post("/api/updates/download")

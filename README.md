@@ -221,6 +221,8 @@ whether to remove them and your keys too. The version is in
 
 ## License
 
+What it sends, and how to turn each off: [PRIVACY.md](PRIVACY.md).
+
 Open source under the GNU General Public License v3.0 ([LICENSE](LICENSE)). Using the app
 is also under the [terms](LICENSE.md), agreed to on first run.
 The open-source components bundled in the app are listed in
