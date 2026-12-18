@@ -15,6 +15,16 @@ to send on to our Discord server.
 > Open Dashboard is a hobby project, provided as is. It gives no financial
 > advice and never places trades. See the [terms](LICENSE.md).
 
+![Exposure: levels, walls and the price chart](docs/images/gex-overview-tsla.png)
+
+| | |
+|---|---|
+| ![Large orders and aggressor flow](docs/images/flow-large-orders-and-aggressor-flow-spx.png) **Flow:** large orders and aggressor flow from the recorded tape | ![Order flow and cumulative delta](docs/images/order-flow-nvda-cumulative-delta.png) **Order flow:** who's buying, cumulative delta |
+| ![/ES order book heatmap](docs/images/order-book-es-2-min.png) **Order book:** resting orders and trades | ![Chart with anchored VWAP and Fibonacci](docs/images/chart-es-fibonacci-and-trend-line.png) **Chart:** anchored VWAP, Fibonacci, trend lines |
+| ![Ask AI on the Flow tab](docs/images/ask-ai-on-flow-nvda.png) **AI:** ask about what's on screen, with your own AI | ![S&P 500 market map](docs/images/market-map-dark.png) **Market map:** the S&P 500 by sector |
+
+More in [the screenshots](docs/screenshots.md).
+
 ## Install
 
 Two ways: the **one-click installer** for your system, or **run it from
