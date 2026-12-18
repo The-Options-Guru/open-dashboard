@@ -40,8 +40,8 @@ from server import updates  # noqa: E402
 from server.license import SERVICE_URL  # noqa: E402
 
 BUCKET = "open-dashboard-updates"
-NAMES = {"windows": "OpenDashboard-{v}-setup.exe", "mac": "OpenDashboard-{v}-mac.dmg",
-         "linux": "OpenDashboard-{v}-linux-x86_64.tar.gz"}
+NAMES = {"windows": "OpenDashboard-{v}-Windows-Setup.exe", "mac": "OpenDashboard-{v}-Mac-Apple-Silicon.dmg",
+         "linux": "OpenDashboard-{v}-Linux-Other.tar.gz"}
 
 
 def put(name: str, path: Path, content_type: str) -> None:

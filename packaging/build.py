@@ -11,15 +11,15 @@ recorder mode, and write nothing into the bundle.
     --check      only check an existing build
     --no-test    skip the tests (they run first, with the developer's Python; a
                  failing suite doesn't ship)
-    --installer  then make the installer, build/installer/OpenDashboard-<version>-setup.exe
+    --installer  then make the installer, build/installer/OpenDashboard-<version>-Windows-Setup.exe
                  (packaging/installer.iss; needs Inno Setup 6:
                  winget install JRSoftware.InnoSetup). On a Mac a disk image instead,
-                 build/installer/OpenDashboard-<version>-mac.dmg, to drag the app
+                 build/installer/OpenDashboard-<version>-Mac-Apple-Silicon.dmg, to drag the app
                  to Applications from; updating is replacing the app, and the
                  user's folder stays. On Linux a tarball of the folder,
-                 build/installer/OpenDashboard-<version>-linux-x86_64.tar.gz,
+                 build/installer/OpenDashboard-<version>-Linux-Other.tar.gz,
                  and a .deb to double-click (needs dpkg-deb),
-                 build/installer/open-dashboard_<version>_amd64.deb
+                 build/installer/OpenDashboard-<version>-Linux-Ubuntu-Mint.deb
 
 Run with the Python the app should ship with (3.11 is what it's tested on; on a
 Mac, python.org's, not the system's). A Mac installs requirements-lock-mac.txt,
@@ -158,13 +158,13 @@ def installer() -> None:
         tarball()
         return deb()
     run(iscc(), "/Q", f"/DAppVersion={version()}", REPO / "packaging" / "installer.iss")
-    out = BUILD / "installer" / f"OpenDashboard-{version()}-setup.exe"
+    out = BUILD / "installer" / f"OpenDashboard-{version()}-Windows-Setup.exe"
     print(f"installer {out.relative_to(REPO)}: {out.stat().st_size / 1e6:.0f} MB")
 
 
 def disk_image() -> None:
     """The app beside a link to Applications, to drag it onto."""
-    out = BUILD / "installer" / f"OpenDashboard-{version()}-mac.dmg"
+    out = BUILD / "installer" / f"OpenDashboard-{version()}-Mac-Apple-Silicon.dmg"
     stage = BUILD / "dmg"
     shutil.rmtree(stage, ignore_errors=True)
     stage.mkdir(parents=True)
@@ -179,7 +179,7 @@ def disk_image() -> None:
 
 def tarball() -> None:
     """The folder as it is, to unpack where the app lives (docs/linux-build.md)."""
-    out = BUILD / "installer" / f"OpenDashboard-{version()}-linux-x86_64.tar.gz"
+    out = BUILD / "installer" / f"OpenDashboard-{version()}-Linux-Other.tar.gz"
     out.parent.mkdir(parents=True, exist_ok=True)
     with tarfile.open(out, "w:gz") as tar:
         tar.add(DIST, arcname=DIST.name)
@@ -199,7 +199,7 @@ def deb() -> None:
     desktop finds them, and `open-dashboard` on the PATH; the system pulls
     in WebKitGTK. Removing the package removes the app, not the user's
     folder. Needs dpkg-deb (any Debian or Ubuntu)."""
-    out = BUILD / "installer" / f"{DEB_NAME}_{version()}_amd64.deb"
+    out = BUILD / "installer" / f"OpenDashboard-{version()}-Linux-Ubuntu-Mint.deb"
     root = BUILD / "deb"
     shutil.rmtree(root, ignore_errors=True)
     home = root / DEB_HOME.relative_to("/")

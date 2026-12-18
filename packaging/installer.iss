@@ -27,7 +27,7 @@ ArchitecturesInstallIn64BitMode=x64compatible
 MinVersion=10.0
 ; No terms pages: the app's first run shows them (web/js/about.js), on the Mac too.
 OutputDir={#Repo}\build\installer
-OutputBaseFilename=OpenDashboard-{#AppVersion}-setup
+OutputBaseFilename=OpenDashboard-{#AppVersion}-Windows-Setup
 SetupIconFile={#Repo}\web\favicon.ico
 UninstallDisplayIcon={app}\OpenDashboard.exe
 Compression=lzma2

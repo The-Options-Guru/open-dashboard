@@ -76,10 +76,10 @@ Download yours from the
 
 | System | File | Install |
 |---|---|---|
-| Windows 10/11 | `OpenDashboard-<version>-setup.exe` | Double-click it. It installs for your user only, no administrator needed, and adds a Start menu shortcut. |
-| Mac (Apple Silicon) | `OpenDashboard-<version>-mac.dmg` | Open it and drag **Open Dashboard** onto **Applications**. |
-| Linux: Ubuntu 24.04+, Mint 22+ and the like | `open-dashboard_<version>_amd64.deb` | Double-click it and choose **Install**. It brings what it needs and adds a menu entry. |
-| Other Linux | `OpenDashboard-<version>-linux-x86_64.tar.gz` | Unpack it to `~/.local/opt` and run `~/.local/opt/OpenDashboard/OpenDashboard`. Needs WebKitGTK 4.1. |
+| Windows 10/11 | `OpenDashboard-<version>-Windows-Setup.exe` | Double-click it. It installs for your user only, no administrator needed, and adds a Start menu shortcut. |
+| Mac (Apple Silicon) | `OpenDashboard-<version>-Mac-Apple-Silicon.dmg` | Open it and drag **Open Dashboard** onto **Applications**. |
+| Linux: Ubuntu 24.04+, Mint 22+ and the like | `OpenDashboard-<version>-Linux-Ubuntu-Mint.deb` | Double-click it and choose **Install**. It brings what it needs and adds a menu entry. |
+| Other Linux | `OpenDashboard-<version>-Linux-Other.tar.gz` | Unpack it to `~/.local/opt` and run `~/.local/opt/OpenDashboard/OpenDashboard`. Needs WebKitGTK 4.1. |
 
 The installers aren't code-signed yet, so the first run gets a warning:
 
@@ -273,7 +273,7 @@ Flow tab offers a Source choice when there is more than one.
 
 Builds `build/dist/OpenDashboard/OpenDashboard.exe`, which runs without
 Python, in a venv of its own, checks it from an empty user folder, and
-makes `build/installer/OpenDashboard-<version>-setup.exe` (needs Inno Setup
+makes `build/installer/OpenDashboard-<version>-Windows-Setup.exe` (needs Inno Setup
 6: `winget install JRSoftware.InnoSetup`). Run it with the Python the app
 should ship with (3.11). Installed, the app keeps your settings and data in
 `%LOCALAPPDATA%\OpenDashboard` instead of this folder; uninstalling asks

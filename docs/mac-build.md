@@ -65,7 +65,7 @@ screen.
 
 ```
 ssh mac "cd ~/open-dashboard && caffeinate -u -t 2; .venv/bin/python packaging/build.py --installer"
-scp mac:open-dashboard/build/installer/OpenDashboard-<version>-mac.dmg build/installer/
+scp mac:open-dashboard/build/installer/OpenDashboard-<version>-Mac-Apple-Silicon.dmg build/installer/
 ssh mac "rm -rf ~/open-dashboard/build/dist/'Open Dashboard.app' ~/open-dashboard/build/dmg"
 ```
 

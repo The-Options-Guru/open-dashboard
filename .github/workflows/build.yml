@@ -102,7 +102,7 @@ jobs:
       # app, its command and its menu entry are where the package says.
       - name: Install the .deb
         run: |
-          sudo apt-get install -y ./build/installer/open-dashboard_*_amd64.deb
+          sudo apt-get install -y ./build/installer/OpenDashboard-*-Linux-Ubuntu-Mint.deb
           test -x /opt/open-dashboard/OpenDashboard
           test -L /usr/bin/open-dashboard
           desktop-file-validate /usr/share/applications/open-dashboard.desktop || true

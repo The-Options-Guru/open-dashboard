@@ -69,7 +69,7 @@ Files deleted from the repo since the last build stay on Mint (tar only
 adds): remove them first, e.g. from `git diff --name-only --diff-filter=D
 <last built commit> HEAD`.
 
-→ `build/installer/OpenDashboard-<version>-linux-x86_64.tar.gz`.
+→ `build/installer/OpenDashboard-<version>-Linux-Other.tar.gz`.
 
 ## 4. Install or update
 
@@ -77,14 +77,14 @@ Quit the app first. The user's folder isn't touched:
 
 ```
 mkdir -p ~/.local/opt && rm -rf ~/.local/opt/OpenDashboard
-tar -xzf OpenDashboard-<version>-linux-x86_64.tar.gz -C ~/.local/opt
+tar -xzf OpenDashboard-<version>-Linux-Other.tar.gz -C ~/.local/opt
 ~/.local/opt/OpenDashboard/OpenDashboard
 ```
 
 After the first start it's in the menu as Open Dashboard. The log:
 `~/.local/share/OpenDashboard/logs/server.log`.
 
-The build also makes `build/installer/open-dashboard_<version>_amd64.deb` (packaging/build.py
+The build also makes `build/installer/OpenDashboard-<version>-Linux-Ubuntu-Mint.deb` (packaging/build.py
 deb()): members double-click it and choose Install. It puts the app in
 /opt/open-dashboard with a menu entry; GitHub Actions builds and test-installs it
 (.github/workflows/build.yml). A .deb copy can't replace itself (/opt is the
