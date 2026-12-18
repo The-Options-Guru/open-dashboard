@@ -63,7 +63,7 @@ The app looks for a newer version shortly after it starts and every few hours. W
 - **On a Mac or Linux:** the About tab gives you the download. Close the app and install it the way you first did.
 - **The recorder stops while the app is closed.** If you're recording, update after the market closes.
 - **If the update didn't install:** Windows sometimes blocks an installer it hasn't seen before. The About tab says so the next time the app opens and gives you the download to run yourself.
-- **To stop the app from looking:** add `[updates]` with `check = false` to settings.toml (the About tab shows where it is).
+- **To stop the app from looking by itself:** on the About tab, untick **Look for new versions by itself**; **Check now** still works. New versions come from this project's releases on GitHub.
 
 # Watching from your phone
 
