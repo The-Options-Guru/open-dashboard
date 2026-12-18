@@ -1,0 +1,16 @@
+//@version=5
+strategy("EMA Cross Strategy sample", overlay=true, initial_capital=10000, default_qty_type=strategy.percent_of_equity, default_qty_value=100)
+fastLen = input.int(9, "Fast EMA")
+slowLen = input.int(21, "Slow EMA")
+fast = ta.ema(close, fastLen)
+slow = ta.ema(close, slowLen)
+plot(fast, "Fast", color.aqua)
+plot(slow, "Slow", color.orange)
+longCondition = ta.crossover(fast, slow)
+shortCondition = ta.crossunder(fast, slow)
+if longCondition
+    strategy.entry("Long", strategy.long, comment="BUY")
+if shortCondition
+    strategy.close("Long", comment="SELL")
+plotshape(longCondition, "Buy signal", shape.labelup, location.belowbar, color.green, text="BUY")
+plotshape(shortCondition, "Sell signal", shape.labeldown, location.abovebar, color.red, text="SELL")

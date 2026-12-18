@@ -1,0 +1,14 @@
+# The flow tab: the recorded tape for the selected symbol. Aggressor flow
+# (which side of the quote each print hit, strikes x time), large orders, and
+# order flow on the symbol's own prints (cumulative delta, footprint).
+# The tape comes from the recorder (recorder/), not from a capability asked
+# for here. Below it, option volume and flow GEX from the chains, when one
+# is connected. See server/modules.py for the fields.
+title = "Flow"
+order = 20
+tier = "free"
+optional = ["option_chains"]   # option volume (volume.js)
+# flags.js, byexp.js, orderflow.js and book.js first: they follow the session flow.js
+# announces as it starts. orderflow-calc.js is orderflow.js's arithmetic.
+scripts = ["flags.js", "byexp.js", "orderflow-calc.js", "orderflow.js", "book.js", "flow.js", "volume.js"]
+styles = ["flow.css"]

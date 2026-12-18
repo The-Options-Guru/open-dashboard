@@ -1,0 +1,46 @@
+# The Mac's requirements-lock.txt: the same versions the Windows build uses,
+# without the Windows-only packages, plus pyobjc, which the window needs on a
+# Mac (pywebview uses WebKit through it). Made on a Mac with python.org's 3.11.
+# Install with: pip install --no-deps -r requirements-lock-mac.txt
+# (--no-deps: see requirements-lock.txt.)
+aeventkit==3.0.1
+annotated-doc==0.0.4
+annotated-types==0.7.0
+anyio==4.14.2
+backports.tarfile==1.2.0
+bottle==0.13.4
+certifi==2026.10.18
+charset-normalizer==3.4.7
+click==8.4.1
+colorama==0.4.6
+fastapi==0.136.3
+h11==0.16.0
+ib_async==2.0.1
+idna==3.18
+importlib_metadata==9.0.1
+jaraco.classes==3.4.0
+jaraco.context==6.1.2
+jaraco.functools==4.6.0
+keyring==25.7.0
+more-itertools==11.1.0
+nest_asyncio==1.6.0
+proxy_tools==0.1.0
+pydantic==2.13.4
+pydantic_core==2.46.4
+pyobjc-core==13.0
+pyobjc-framework-Cocoa==13.0
+pyobjc-framework-Quartz==13.0
+pyobjc-framework-Security==13.0
+pyobjc-framework-UniformTypeIdentifiers==13.0
+pyobjc-framework-WebKit==13.0
+pywebview==6.2.1
+pywin32-ctypes==0.2.3
+requests==2.34.2
+starlette==0.52.1
+typing-inspection==0.4.2
+typing_extensions==4.15.0
+tzdata==2026.2
+urllib3==2.8.0
+uvicorn==0.48.0
+websockets==16.0
+zipp==4.1.1

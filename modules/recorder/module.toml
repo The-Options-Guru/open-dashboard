@@ -1,0 +1,8 @@
+# The Recorder tab: what the recorder (server/recorder_job.py) is doing, which
+# symbols it records, and its recent log. See server/modules.py for the fields.
+title = "Recorder"
+order = 90
+tier = "free"
+optional = ["trade_stream", "option_chains"]   # to record from; to check a new symbol
+scripts = ["recorder.js", "gexwatch.js", "storage.js", "compare.js"]
+styles = ["recorder.css"]

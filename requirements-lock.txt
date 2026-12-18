@@ -1,0 +1,45 @@
+# Exact versions known to work, generated in a clean Python 3.11 venv from
+# requirements.txt, constrained to the versions the dashboard was tested on.
+# Install with: pip install --no-deps -r requirements-lock.txt
+# (--no-deps: ib_async 2.0.1 asks for aeventkit<3, but 3.0.1 is the same code
+# without needing numpy, which would add ~7 MB to the installer.)
+aeventkit==3.0.1
+annotated-doc==0.0.4
+annotated-types==0.7.0
+anyio==4.14.2
+backports.tarfile==1.2.0
+bottle==0.13.4
+certifi==2026.10.18
+cffi==2.0.0; sys_platform == "win32"
+charset-normalizer==3.4.7
+click==8.4.1
+clr_loader==0.3.1; sys_platform == "win32"
+colorama==0.4.6
+comtypes==1.4.17; sys_platform == "win32"
+fastapi==0.136.3
+h11==0.16.0
+ib_async==2.0.1
+idna==3.18
+importlib_metadata==9.0.1
+jaraco.classes==3.4.0
+jaraco.context==6.1.2
+jaraco.functools==4.6.0
+keyring==25.7.0
+more-itertools==11.1.0
+nest_asyncio==1.6.0
+proxy_tools==0.1.0
+pycparser==3.0; sys_platform == "win32"
+pydantic==2.13.4
+pydantic_core==2.46.4
+pythonnet==3.2.1; sys_platform == "win32"
+pywebview==6.2.1
+pywin32-ctypes==0.2.3
+requests==2.34.2
+starlette==0.52.1
+typing_extensions==4.15.0
+typing-inspection==0.4.2
+tzdata==2026.2
+urllib3==2.8.0
+uvicorn==0.48.0
+websockets==16.0
+zipp==4.1.1

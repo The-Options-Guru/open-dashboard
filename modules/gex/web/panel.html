@@ -1,0 +1,225 @@
+<!-- The Exposure tab (the GEX tab until 0.8.80; still "gex" inside): put into its panel by web/js/shell.js before the scripts in
+     module.toml run, so they find these elements exactly as they did when
+     this was the whole page. Two sub-tabs (data-subtab, js/shell.js):
+     Overview (price, session trend, net GEX by strike) and Detail (IV skew,
+     heatmap, the four exposures); the controls are on both. -->
+<p class="sub" id="subtitle">Loading…</p>
+
+<div class="stat-row" id="statRow"></div>
+
+<div id="content">
+  <div data-subtab="overview" data-subtab-title="Overview">
+  <h2 class="section-title">
+    <span id="priceChartTitle">Price</span>
+    <span class="hint" id="priceChartHint">2 sessions, 5 min · dashed lines: spot, gamma flip, call/put wall, daily/weekly expected move; solid: the expected moves fixed at the 09:30 open</span>
+  </h2>
+  <!-- The timeframe picker, shown with Premium (price.js). -->
+  <div id="priceChartTools" hidden></div>
+  <div class="chart-card price-card">
+    <div id="priceChart"></div>
+  </div>
+  </div>
+
+  <!-- One column on a narrow screen, in this order; from 1600px wide,
+       two charts to a row with the controls above them (css/app.css,
+       .gex-grid). -->
+  <div class="gex-grid">
+  <div class="gex-trend" data-subtab="overview">
+  <h2 class="section-title" style="margin-top:24px;">
+    <span id="gexHistoryTitle">Session trend — spot, flip &amp; walls</span>
+    <!-- Shared with the aggressor-flow card's Session picker: picking a day
+         in either moves both (gex:session-pick). Filled by trend.js
+         from /api/m/gex/gex-sessions. -->
+    <span class="field" style="font-size:12px;">
+      <label for="gexHistorySession">Session</label>
+      <select id="gexHistorySession">
+        <option value="" selected>Current session</option>
+      </select>
+    </span>
+    <span class="hint" id="gexHistoryHint">this session · lower pane: net GEX</span>
+  </h2>
+  <div class="legend" id="gexHistoryLegend"></div>
+  <div class="chart-card">
+    <svg id="gexHistoryChart" viewBox="0 0 960 260" preserveAspectRatio="xMidYMid meet"></svg>
+    <div class="chart-placeholder" id="gexHistoryPlaceholder" style="display:none;">
+      No history yet for this session — check back after a few refreshes.
+    </div>
+    <div class="tooltip" id="gexHistoryTooltip"></div>
+  </div>
+  <!-- keep.js: readings kept in the background (server/gex_watch.py). -->
+  <div id="gexKeepRow" style="display:none; flex-wrap:wrap; gap:6px 14px; align-items:baseline; margin-top:8px; font-size:13px;">
+    <label style="display:flex; gap:8px; align-items:baseline; cursor:pointer;">
+      <input type="checkbox" id="gexKeep" />
+      <span id="gexKeepLabel">Keep this symbol's readings in the background</span>
+    </label>
+    <span id="gexKeepNote" style="color:var(--text-secondary); font-size:12px;"></span>
+  </div>
+  </div>
+
+  <div class="filter-row gex-filters" style="margin-top:24px;" data-subtab="overview detail">
+    <div class="field">
+      <label for="allExpirationsCheck"><input id="allExpirationsCheck" type="checkbox" /> All expirations (up to 10)</label>
+    </div>
+    <div class="field">
+      <label for="strikeRange">Strikes around spot</label>
+      <select id="strikeRange">
+        <option value="20">20</option>
+        <option value="40" selected>40</option>
+        <option value="80">80</option>
+        <option value="9999">All</option>
+      </select>
+    </div>
+    <div class="field">
+      <!-- Which exposure the by-strike chart and the heatmap show
+           (common.js metricConfig); dashboard.js keeps the choice. -->
+      <label for="gexGreek">Greek</label>
+      <select id="gexGreek">
+        <option value="gex" selected>GEX (gamma)</option>
+        <option value="dex">DEX (delta)</option>
+        <option value="vanna">Vanna</option>
+        <option value="charm">Charm</option>
+      </select>
+    </div>
+    <div class="field">
+      <!-- id kept as gexModeSelect, not renamed to match the new label: a
+           browser holding cached dashboard.js from before this change still
+           looks this element up by id, and reads "net"/"abs" off it exactly
+           as it did. "split" is simply unknown to that older code, which
+           falls through to its net branch. -->
+      <label for="gexModeSelect">Sides</label>
+      <select id="gexModeSelect">
+        <option value="net" selected>Net (calls − puts)</option>
+        <option value="abs">Total (calls + puts)</option>
+        <option value="split">Split (calls vs puts)</option>
+      </select>
+    </div>
+    <div class="field">
+      <label for="gexBarsLayout">Bars</label>
+      <select id="gexBarsLayout">
+        <option value="vertical" selected>Vertical</option>
+        <option value="horizontal">Horizontal (strikes down the side)</option>
+      </select>
+    </div>
+    <div class="spacer"></div>
+    <div class="auto-state" id="autoState"></div>
+    <div class="load-status" id="loadStatus"></div>
+  </div>
+  <div class="gex-strikes" data-subtab="overview">
+  <h2 class="section-title" style="margin-top:24px;">
+    <span id="strikeChartTitle">Net GEX by strike</span>
+    <span class="hint">dashed lines: spot, gamma flip, call/put wall</span>
+  </h2>
+
+  <div class="legend" id="legend"></div>
+
+  <div class="chart-card">
+    <svg id="chart" viewBox="0 0 960 420" preserveAspectRatio="xMidYMid meet"></svg>
+    <div class="tooltip" id="tooltip"></div>
+  </div>
+
+  </div>
+  <div class="gex-skew" data-subtab="detail" data-subtab-title="Detail">
+  <h2 class="section-title" style="margin-top:24px;">
+    <span id="ivSkewTitle">Implied volatility by strike</span>
+    <span class="hint">computed from mid price · dashed lines: spot, gamma flip, call/put wall</span>
+  </h2>
+  <div class="legend" id="ivSkewLegend"></div>
+  <div class="chart-card">
+    <svg id="ivSkewChart" viewBox="0 0 960 300" preserveAspectRatio="xMidYMid meet"></svg>
+    <div class="chart-placeholder" id="ivSkewPlaceholder" style="display:none;"></div>
+    <div class="tooltip" id="ivSkewTooltip"></div>
+  </div>
+
+  </div>
+  <div class="gex-heat" data-subtab="detail">
+  <h2 class="section-title" style="margin-top:24px;">
+    <span id="heatmapTitle">GEX heatmap — strikes × expirations</span>
+    <span class="field" style="font-size:12px;">
+      <label for="heatmapMetricSelect">Metric</label>
+      <select id="heatmapMetricSelect">
+        <option value="gex" selected>GEX</option>
+        <option value="oi">Open interest</option>
+      </select>
+    </span>
+    <span class="hint" id="heatmapHint">* = today (0DTE)</span>
+  </h2>
+  <div class="chart-card" id="heatmapCard">
+    <svg id="heatmap" viewBox="0 0 960 420" preserveAspectRatio="xMidYMid meet"></svg>
+    <div class="heatmap-placeholder" id="heatmapPlaceholder">
+      No expiration data available for this symbol yet.
+    </div>
+    <div class="heatmap-legend" id="heatmapLegend">
+      <span class="legend-label" id="legendMin"></span>
+      <svg id="legendGradient" viewBox="0 0 220 14" preserveAspectRatio="none">
+        <defs>
+          <linearGradient id="legendGradientDiverging" x1="0" y1="0" x2="1" y2="0">
+            <stop offset="0%" stop-color="var(--neg)"></stop>
+            <stop offset="50%" stop-color="var(--diverge-mid)"></stop>
+            <stop offset="100%" stop-color="var(--pos)"></stop>
+          </linearGradient>
+          <linearGradient id="legendGradientSequential" x1="0" y1="0" x2="1" y2="0">
+            <stop offset="0%" stop-color="var(--diverge-mid)"></stop>
+            <stop offset="100%" stop-color="var(--pos)"></stop>
+          </linearGradient>
+        </defs>
+        <rect id="legendGradientRect" x="0" y="0" width="220" height="14" fill="url(#legendGradientDiverging)"></rect>
+      </svg>
+      <span class="legend-label" id="legendMax"></span>
+    </div>
+    <div class="tooltip" id="heatmapTooltip"></div>
+  </div>
+
+  </div>
+
+  <!-- All four exposures at once, at the foot of the tab (strikes.js, the same drawing as the
+       switchable chart), following the strikes, Sides and Bars above. -->
+  <div class="gex-quad" data-subtab="detail">
+    <h2 class="section-title" style="margin-top:24px;">
+      <span>GEX, DEX, vanna and charm by strike</span>
+      <span class="hint">blue: call side or positive · red: put side or negative · dashed lines: spot, gamma flip, call/put wall</span>
+    </h2>
+    <div class="quad-grid">
+      <div class="chart-card quad-card">
+        <div class="quad-title" id="quadGexTitle">GEX by strike</div>
+        <svg id="quadGex" viewBox="0 0 600 360" preserveAspectRatio="xMidYMid meet"></svg>
+        <div class="tooltip" id="quadGexTooltip"></div>
+      </div>
+      <div class="chart-card quad-card">
+        <div class="quad-title" id="quadDexTitle">DEX by strike</div>
+        <svg id="quadDex" viewBox="0 0 600 360" preserveAspectRatio="xMidYMid meet"></svg>
+        <div class="tooltip" id="quadDexTooltip"></div>
+      </div>
+      <div class="chart-card quad-card">
+        <div class="quad-title" id="quadVannaTitle">Vanna by strike</div>
+        <svg id="quadVanna" viewBox="0 0 600 360" preserveAspectRatio="xMidYMid meet"></svg>
+        <div class="tooltip" id="quadVannaTooltip"></div>
+      </div>
+      <div class="chart-card quad-card">
+        <div class="quad-title" id="quadCharmTitle">Charm by strike</div>
+        <svg id="quadCharm" viewBox="0 0 600 360" preserveAspectRatio="xMidYMid meet"></svg>
+        <div class="tooltip" id="quadCharmTooltip"></div>
+      </div>
+    </div>
+  </div>
+  </div>
+
+  <div style="display:none;">
+    <h2 class="section-title" style="margin-top:24px;">Per-strike detail — computed (live)</h2>
+    <div class="table-wrap">
+      <table id="dataTable">
+        <thead>
+          <tr>
+            <th>Strike</th>
+            <th>Call OI</th>
+            <th>Put OI</th>
+            <th>Call γ</th>
+            <th>Put γ</th>
+            <th id="gexCompHeader">GEX</th>
+          </tr>
+        </thead>
+        <tbody id="dataTableBody"></tbody>
+      </table>
+    </div>
+
+  </div>
+</div>

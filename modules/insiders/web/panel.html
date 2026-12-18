@@ -1,0 +1,104 @@
+<!-- The Insiders tab (insiders.js): one company's Form 4 filings, its
+     insiders' own buying and selling; or every company's largest. -->
+<h2 class="section-title">
+  <span>
+    <button type="button" class="ins-to-market" id="insToMarket" hidden
+            title="Back to the whole market's list, where you were">&#8592; Whole market</button>
+    <span id="insTitle">Insider trades</span>
+    <button type="button" class="help-q" data-help="help-insiders" title="How this works (Help)" aria-label="Help">?</button>
+  </span>
+  <span class="hint" id="insWhen"></span>
+</h2>
+<div class="filter-row">
+  <div class="field">
+    <label for="insScope">Look at</label>
+    <select id="insScope">
+      <option value="symbol" selected>This symbol</option>
+      <option value="market">Whole market, largest first</option>
+    </select>
+  </div>
+  <div class="field ins-symbol-only">
+    <label for="insDays">Filed in</label>
+    <select id="insDays">
+      <option value="30">30 days</option>
+      <option value="90" selected>90 days</option>
+      <option value="180">180 days</option>
+      <option value="365">1 year</option>
+    </select>
+  </div>
+  <div class="field ins-market-only" hidden>
+    <label for="insMarketDays">Filed in</label>
+    <select id="insMarketDays">
+      <option value="2" selected>Last 2 business days</option>
+      <option value="5">Last 5 business days</option>
+    </select>
+  </div>
+  <div class="field ins-symbol-only">
+    <label for="insShow">Show</label>
+    <select id="insShow">
+      <option value="market" selected>Open-market buys and sells</option>
+      <option value="all">Every transaction</option>
+    </select>
+  </div>
+  <div class="field">
+    <label><input type="checkbox" id="insNoPlans"> Leave out 10b5-1 plan trades</label>
+  </div>
+  <div class="spacer"></div>
+  <div class="load-status" id="insStatus"></div>
+</div>
+<div class="ins-totals ins-symbol-only" id="insTotals"></div>
+<div class="table-wrap ins-wrap ins-symbol-only">
+  <table class="ins-table">
+    <thead>
+      <tr>
+        <th data-sort="filed">Filed</th><th class="ins-left" data-sort="date">Traded</th>
+        <th class="ins-left" data-sort="insider">Insider</th><th class="ins-left" data-sort="role">Role</th>
+        <th class="ins-left" data-sort="kind">Transaction</th><th data-sort="shares">Shares</th>
+        <th data-sort="price">Price</th><th data-sort="value">Value</th><th data-sort="owned">Owned after</th>
+        <th class="ins-left">Notes</th><th class="ins-left"></th>
+      </tr>
+    </thead>
+    <tbody id="insRows"></tbody>
+  </table>
+</div>
+<div class="ins-market ins-market-only" hidden>
+  <div class="ins-side">
+    <h3 class="ins-side-title ins-buy">Largest buys</h3>
+    <div class="table-wrap ins-wrap">
+      <table class="ins-table">
+        <thead>
+          <tr>
+            <th data-sort="filed">Filed</th><th class="ins-left" data-sort="symbol">Symbol</th>
+            <th class="ins-left" data-sort="insider">Insider</th><th data-sort="value">Value</th>
+            <th data-sort="shares">Shares</th><th data-sort="price">Avg price</th><th class="ins-left">Notes</th><th class="ins-left"></th>
+          </tr>
+        </thead>
+        <tbody id="insBuys"></tbody>
+      </table>
+    </div>
+  </div>
+  <div class="ins-side">
+    <h3 class="ins-side-title ins-sell">Largest sells</h3>
+    <div class="table-wrap ins-wrap">
+      <table class="ins-table">
+        <thead>
+          <tr>
+            <th data-sort="filed">Filed</th><th class="ins-left" data-sort="symbol">Symbol</th>
+            <th class="ins-left" data-sort="insider">Insider</th><th data-sort="value">Value</th>
+            <th data-sort="shares">Shares</th><th data-sort="price">Avg price</th><th class="ins-left">Notes</th><th class="ins-left"></th>
+          </tr>
+        </thead>
+        <tbody id="insSells"></tbody>
+      </table>
+    </div>
+  </div>
+</div>
+<div class="ins-misfiled-list ins-market-only" id="insMisfiled" hidden></div>
+<div class="ins-saved">
+  <span id="insSavedText"></span>
+  <span class="ins-saved-actions" id="insSavedActions"></span>
+</div>
+<p class="chart-note">
+  From Form 4 filings with the SEC, due two business days after a trade, so this lags the market.
+  Information only, not advice.
+</p>

@@ -1,0 +1,516 @@
+<!-- The flow tab: the recorded tape, for the symbol, root and expiration
+     picked in the shell's selection bar (web/js/selection.js). How to read
+     each chart is in the Help tab (web/help.md, "Flow"); each "?" opens it
+     there (js/help.js). Three sub-tabs (data-subtab, js/shell.js): Options
+     flow, Order flow, Option volume; flow.js runs whichever is on screen, as
+     it picks the day the order-flow cards show. -->
+
+<!-- Large orders from the tape (flags.js, /api/m/flow/flags). Inline here on
+     narrow screens; from 1600px wide a rail down the left of the tab, the
+     charts beside it in .flow-main, two to a row from 1900px (flow.css). -->
+<div class="flow-layout">
+<section class="flags-card" id="flagsCard" aria-labelledby="flagsTitle" data-subtab="options" data-subtab-title="Options flow">
+  <div class="flags-header">
+    <span id="flagsTitle">Large orders</span>
+    <span class="flags-header-right">
+      <span class="count" id="flagsCount"></span>
+      <select id="flagsMin" aria-label="Minimum premium">
+        <option value="100000">≥ $100k</option>
+        <option value="250000" selected>≥ $250k</option>
+        <option value="500000">≥ $500k</option>
+        <option value="1000000">≥ $1M</option>
+      </select>
+    </span>
+  </div>
+  <div class="flags-status" id="flagsStatus">Loading…</div>
+  <div class="flags-list" id="flagsList"></div>
+  <p class="flags-note">
+    Green bullish (calls bought, puts sold), red bearish. Click a row to find it on the chart.
+    <button type="button" class="help-q" data-help="help-flow-large-orders" title="How this works (Help)" aria-label="Help">?</button>
+  </p>
+</section>
+
+<div class="flow-main">
+<div class="flow-pair" data-subtab="options">
+<div class="flow-cell">
+<!-- Aggressor flow: which side of the quote each print hit, via
+     /api/m/flow/minutes. Rendered by flow.js. -->
+<h2 class="section-title" style="margin-top:24px;">
+  <span>Aggressor flow — strikes × time <button type="button" class="help-q" data-help="help-flow-aggressor-flow" title="How this works (Help)" aria-label="Help">?</button></span>
+  <span class="field" style="font-size:12px;">
+    <label for="aggFlowView">View</label>
+    <select id="aggFlowView">
+      <option value="calls">Calls: bought − sold</option>
+      <option value="puts">Puts: bought − sold</option>
+      <option value="tilt" selected>Calls net − puts net</option>
+    </select>
+  </span>
+  <span class="field" style="font-size:12px;">
+    <label for="aggFlowMeasure">Measure</label>
+    <select id="aggFlowMeasure" title="Contracts traded, or the premium paid for them (price x size x the contract's multiplier). Premium is recorded from 0.8.50 on.">
+      <option value="contracts" selected>Contracts</option>
+      <option value="premium">Premium</option>
+    </select>
+  </span>
+  <span class="field" style="font-size:12px;">
+    <label for="aggFlowBucket">Bucket</label>
+    <select id="aggFlowBucket">
+      <option value="5" selected>5 min</option>
+      <option value="15">15 min</option>
+      <option value="1">1 min · last hour</option>
+    </select>
+  </span>
+  <!-- Multi-leg spread legs: a spread's legs print as a buy at one strike
+       and a sell at another, which is one hedged trade, not two
+       directional ones. Filled in by flow.js from each minute's
+       pkgStrikes. -->
+  <span class="field" style="font-size:12px;">
+    <label for="aggFlowSpreads">Prints</label>
+    <select id="aggFlowSpreads" title="Legs of multi-leg spreads (10+ lots a leg) can be taken out of the flow, or shown alone.">
+      <option value="outright" selected>Outright only</option>
+      <option value="all">All, incl. spread legs</option>
+      <option value="spreads">Spread legs only</option>
+    </select>
+  </span>
+  <!-- Past recorded sessions (/api/m/flow/sessions): the expiration list
+       above the page only offers dates still to come. Filled by flow.js. -->
+  <span class="field" id="aggFlowSessionField" style="font-size:12px;display:none;">
+    <label for="aggFlowSession">Session</label>
+    <select id="aggFlowSession">
+      <option value="" selected>Selected expiration</option>
+    </select>
+  </span>
+  <!-- Every expiration recorded that day as one tape, for a symbol the
+       Recorder records on all its expirations. Shown by flow.js. -->
+  <span class="field" id="aggFlowAllField" style="font-size:12px;display:none;">
+    <label for="aggFlowAll" title="Combine every expiration recorded that day: aggressor flow summed strike by strike, and large orders from all of them, each with its expiration.">
+      <input id="aggFlowAll" type="checkbox" /> All expirations</label>
+  </span>
+  <!-- Which connection's tape (/api/m/flow/minutes lists them): shown only
+       when more than one has recorded this symbol. Filled by flow.js. -->
+  <span class="field" id="aggFlowSourceField" style="font-size:12px;display:none;">
+    <label for="aggFlowSource">Source</label>
+    <select id="aggFlowSource"></select>
+  </span>
+  <span class="hint" id="aggFlowHint"></span>
+</h2>
+<div class="chart-card" id="aggFlowCard">
+  <div class="flow-summary" id="aggFlowSummary"></div>
+  <svg id="aggFlow" viewBox="0 0 960 420" preserveAspectRatio="xMidYMid meet" role="img" style="display:none;"></svg>
+  <div class="heatmap-placeholder" id="aggFlowPlaceholder">Loading flow…</div>
+  <div class="heatmap-legend" id="aggFlowLegend" style="display:none;">
+    <span class="legend-label" id="aggFlowLegendMin"></span>
+    <svg viewBox="0 0 220 14" preserveAspectRatio="none">
+      <defs>
+        <linearGradient id="aggFlowGradient" x1="0" y1="0" x2="1" y2="0">
+          <stop offset="0%" stop-color="var(--bear)"></stop>
+          <stop offset="50%" stop-color="var(--diverge-mid)"></stop>
+          <stop offset="100%" stop-color="var(--bull)"></stop>
+        </linearGradient>
+      </defs>
+      <rect x="0" y="0" width="220" height="14" fill="url(#aggFlowGradient)"></rect>
+    </svg>
+    <span class="legend-label" id="aggFlowLegendMax"></span>
+  </div>
+  <div class="tooltip" id="aggFlowTooltip"></div>
+</div>
+<p class="chart-note">
+  For <span id="aggFlowRecorded">the recorded symbols</span> only (the Recorder tab's list).
+  At the ask counts as bought, at the bid as sold: green bullish (calls bought, puts sold), red bearish.
+  Bought or sold isn't opening or closing. Amber marks: part of that time wasn't recorded.
+</p>
+</div>
+<div class="flow-cell">
+
+<!-- Tape by expiration: every expiration recorded on the day the card
+     above shows, strikes x expiration, summed over a time window, via
+     /api/m/flow/by-expiration. Rendered by byexp.js. -->
+<h2 class="section-title" style="margin-top:24px;">
+  <span>Tape by expiration — strikes × expiration <button type="button" class="help-q" data-help="help-flow-tape-by-expiration" title="How this works (Help)" aria-label="Help">?</button></span>
+  <span class="field" style="font-size:12px;">
+    <label for="byExpView">View</label>
+    <select id="byExpView">
+      <option value="calls">Calls: bought − sold</option>
+      <option value="puts">Puts: bought − sold</option>
+      <option value="tilt" selected>Calls net − puts net</option>
+    </select>
+  </span>
+  <span class="field" style="font-size:12px;">
+    <label for="byExpWindow">Window</label>
+    <select id="byExpWindow">
+      <option value="day" selected>Session so far</option>
+      <option value="60">Last 60 min</option>
+      <option value="30">Last 30 min</option>
+      <option value="15">Last 15 min</option>
+      <option value="custom">Custom…</option>
+    </select>
+  </span>
+  <span class="field" id="byExpCustom" style="font-size:12px;display:none;">
+    <input id="byExpFrom" type="time" aria-label="From, ET" value="09:30" />
+    <span>–</span>
+    <input id="byExpTo" type="time" aria-label="To, ET" value="16:00" />
+    <span>ET</span>
+  </span>
+  <span class="field" style="font-size:12px;">
+    <label for="byExpMeasure">Measure</label>
+    <select id="byExpMeasure" title="Contracts traded, or the premium paid for them (price x size x the contract's multiplier). Premium compares near and far expirations fairly; it is recorded from 0.8.50 on.">
+      <option value="contracts" selected>Contracts</option>
+      <option value="premium">Premium</option>
+    </select>
+  </span>
+  <span class="field" style="font-size:12px;">
+    <label for="byExpScale">Scale</label>
+    <select id="byExpScale" title="Shared: one colour scale for every expiration, so sizes compare. Each expiration: each coloured against its own busiest strike, so a quiet expiration's pattern shows too.">
+      <option value="shared" selected>Shared</option>
+      <option value="each">Each expiration</option>
+    </select>
+  </span>
+  <span class="field" style="font-size:12px;">
+    <label for="byExpSpreads">Prints</label>
+    <select id="byExpSpreads" title="Legs of multi-leg spreads (10+ lots a leg) can be taken out of the flow, or shown alone.">
+      <option value="outright" selected>Outright only</option>
+      <option value="all">All, incl. spread legs</option>
+      <option value="spreads">Spread legs only</option>
+    </select>
+  </span>
+  <span class="hint" id="byExpHint"></span>
+</h2>
+<div class="chart-card" id="byExpCard">
+  <svg id="byExp" viewBox="0 0 960 420" preserveAspectRatio="xMidYMid meet" role="img" style="display:none;"></svg>
+  <div class="heatmap-placeholder" id="byExpPlaceholder">Loading…</div>
+  <div class="heatmap-legend" id="byExpLegend" style="display:none;">
+    <span class="legend-label" id="byExpLegendMin"></span>
+    <svg viewBox="0 0 220 14" preserveAspectRatio="none">
+      <defs>
+        <linearGradient id="byExpGradient" x1="0" y1="0" x2="1" y2="0">
+          <stop offset="0%" stop-color="var(--bear)"></stop>
+          <stop offset="50%" stop-color="var(--diverge-mid)"></stop>
+          <stop offset="100%" stop-color="var(--bull)"></stop>
+        </linearGradient>
+      </defs>
+      <rect x="0" y="0" width="220" height="14" fill="url(#byExpGradient)"></rect>
+    </svg>
+    <span class="legend-label" id="byExpLegendMax"></span>
+  </div>
+  <div class="tooltip" id="byExpTooltip"></div>
+</div>
+<p class="chart-note">
+  Only expirations the Recorder records show here. Click a cell to open that expiration in the aggressor-flow chart.
+</p>
+</div>
+</div>
+
+<div data-subtab="orderflow" data-subtab-title="Order flow">
+<!-- Order flow: the symbol's OWN prints (a future's contracts, a stock's
+     shares), not its options', via /api/m/flow/stock. On the day the
+     aggressor-flow card shows. Rendered by orderflow.js; the arithmetic is
+     orderflow-calc.js. -->
+<div class="flow-pair">
+<div class="flow-cell">
+<h2 class="section-title" style="margin-top:32px;">
+  <span><span id="ofTitle">Order flow</span> — price and cumulative delta <button type="button" class="help-q" data-help="help-flow-order-flow" title="How this works (Help)" aria-label="Help">?</button></span>
+  <span class="field" style="font-size:12px;">
+    <label for="ofBucket">Bars</label>
+    <select id="ofBucket">
+      <option value="1">1 min</option>
+      <option value="5" selected>5 min</option>
+      <option value="15">15 min</option>
+      <option value="30">30 min</option>
+      <option value="60">1 hour</option>
+    </select>
+  </span>
+  <span class="field" style="font-size:12px;">
+    <label for="ofHours">Hours</label>
+    <select id="ofHours" title="Regular hours are 09:30 to 16:00 ET. Cumulative delta starts from zero at the first bar shown.">
+      <option value="rth">Regular hours</option>
+      <option value="all">All recorded</option>
+    </select>
+  </span>
+  <span class="field" style="font-size:12px;">
+    <label for="ofShift" title="How far cumulative delta must come off its extreme before the bias changes sides. Empty: about half a percent of a day's volume (close to 10,000 contracts on /ES).">Bias shift</label>
+    <input id="ofShift" type="number" min="1" step="1" inputmode="numeric" style="width:84px;font-size:12px;" aria-label="Bias shift, in contracts or shares" />
+  </span>
+  <span class="field" style="font-size:12px;" id="ofSourceField" hidden>
+    <label for="ofSource" title="Which connection's trades: shown when more than one recorded this symbol's own prints">Trades</label>
+    <select id="ofSource"></select>
+  </span>
+  <span class="hint" id="ofHint"></span>
+</h2>
+<div class="chart-card" id="ofCard">
+  <div class="flow-summary" id="ofSummary"></div>
+  <svg id="ofChart" role="img" aria-label="Price, delta per bar and cumulative delta" style="display:none;"></svg>
+  <div class="heatmap-placeholder" id="ofPlaceholder">Loading order flow…</div>
+  <div class="of-signs" id="ofSigns"></div>
+  <div class="tooltip" id="ofTooltip"></div>
+</div>
+<p class="chart-note">
+  Bought is at the ask, sold at the bid; delta is bought minus sold. The strip along the top is the bias: green buyers, red sellers.
+  Marks at a recent high or low: <b>A</b> absorbed, <b>S</b> stepped in, <b>D</b> dried up. Dots: large prints; a ringed one trapped its side.
+  Dashed line: time not recorded. Click a bar to open it in the footprint.
+  <b>Futures (/ES, /NQ) get every trade. Stocks don't:</b> no connection streams every share, so a stock's volume,
+  delta and large prints run low. Read a stock for direction, not size.
+</p>
+
+<!-- Large prints: the symbol's biggest orders, one row each, read from this
+     computer's tape through /api/m/flow/prints. Rendered by orderflow.js. -->
+<section class="flags-card lp-card" id="lpCard" aria-labelledby="lpTitle">
+  <div class="flags-header">
+    <span><span id="lpTitle">Large prints</span> <button type="button" class="help-q" data-help="help-flow-large-prints" title="How this works (Help)" aria-label="Help">?</button></span>
+    <span class="flags-header-right">
+      <span class="count" id="lpCount"></span>
+      <select id="lpMin" aria-label="Minimum order size"></select>
+    </span>
+  </div>
+  <div class="flags-status" id="lpStatus">Loading…</div>
+  <div class="flags-list" id="lpList"></div>
+  <p class="flags-note">
+    One order: every print on one side in one millisecond. Its outcome is what price did in the minute after:
+    moved through, held, or left that side losing (trapped). Click a row to open it in the footprint.
+  </p>
+</section>
+</div>
+<div class="flow-cell">
+<h2 class="section-title" style="margin-top:32px;">
+  <span>Footprint — volume at each price <button type="button" class="help-q" data-help="help-flow-footprint" title="How this works (Help)" aria-label="Help">?</button></span>
+  <span class="field" style="font-size:12px;">
+    <label for="fpBucket">Bars</label>
+    <!-- Range bars ("r" + size in ticks) are added by orderflow.js once the
+         symbol's tick is known. -->
+    <select id="fpBucket">
+      <optgroup label="Time" id="fpTimeGroup">
+        <option value="1">1 min</option>
+        <option value="5" selected>5 min</option>
+        <option value="15">15 min</option>
+        <option value="30">30 min</option>
+        <option value="60">1 hour</option>
+      </optgroup>
+    </select>
+    <!-- Shown by the menu's "Custom range…": any size, in price. -->
+    <span id="fpCustom" hidden>
+      <input type="number" id="fpCustomSize" min="0" step="any" style="width:80px;" aria-label="Range size, in price" title="Range size, in price: a bar closes when its high to low would pass this">
+      <button type="button" class="od-button" id="fpCustomSet">Set</button>
+      <button type="button" class="od-button" id="fpCustomCancel" title="Keep the bars as they were" aria-label="Cancel">×</button>
+    </span>
+    <label for="fpDays">Days</label>
+    <select id="fpDays" title="Sessions to draw: this one and the ones before it that were recorded (time bars only)">
+      <option value="1" selected>1</option>
+      <option value="2">2</option>
+      <option value="3">3</option>
+      <option value="5">5</option>
+      <option value="10">10</option>
+    </select>
+  </span>
+  <span class="field" style="font-size:12px;">
+    <button type="button" class="od-button" id="fpEarlier" title="Earlier bars" aria-label="Earlier bars">‹</button>
+    <button type="button" class="od-button" id="fpLater" title="Later bars" aria-label="Later bars">›</button>
+    <button type="button" class="od-button" id="fpLatest" title="Back to the newest bars">Latest</button>
+    <button type="button" class="od-button" id="fpWhole" aria-pressed="false" title="Every bar of the day, fitted to the card. Click a column to look closer.">Whole day</button>
+  </span>
+  <span class="hint" id="fpHint"></span>
+</h2>
+<div class="chart-card" id="fpCard">
+  <svg id="fpChart" role="img" aria-label="Footprint: sold and bought volume at each price, bar by bar" style="display:none;"></svg>
+  <div class="heatmap-placeholder" id="fpPlaceholder">Loading footprint…</div>
+  <div class="tooltip" id="fpTooltip"></div>
+</div>
+<p class="chart-note">
+  Each cell: sold × bought at that price in that bar. Green: more bought, red: more sold. Outlined: the bar's busiest price.
+  A range bar ends when its high and low are that far apart, however long it takes.
+  Wheel: more or fewer bars (over the prices: zoom the prices); drag to move; double-click to reset.
+  Whole day: too narrow for numbers, a cell's colour is who won there and its strength how much traded; hover for the numbers.
+  Right: the same for all the bars shown. Underneath: each bar's volume, delta and cumulative delta; volume against its 20-bar average; delta as a candle, its wick the lowest and highest delta inside the bar (a long wick against the body: a delta reversal).
+</p>
+</div>
+</div>
+
+<!-- Order book (book.js): resting size over time from IBKR depth of book,
+     recorded on this computer (recorder/ibkr_live.py), via /api/m/flow/book.
+     Hidden unless this computer records a book. -->
+<section id="bookSection" hidden>
+<h2 class="section-title" style="margin-top:32px;">
+  <span><span id="bookTitle">Order book</span> — resting orders and trades <button type="button" class="help-q" data-help="help-flow-order-book" title="How this works (Help)" aria-label="Help">?</button></span>
+  <span class="field" style="font-size:12px;">
+    <label for="bookWindow">Window</label>
+    <select id="bookWindow">
+      <option value="15">15 s</option>
+      <option value="30">30 s</option>
+      <option value="60">1 min</option>
+      <option value="120">2 min</option>
+      <option value="300">5 min</option>
+      <option value="900">15 min</option>
+      <option value="1800" selected>30 min</option>
+      <option value="3600">1 hour</option>
+      <option value="7200">2 hours</option>
+      <option value="14400">4 hours</option>
+    </select>
+  </span>
+  <span class="field" style="font-size:12px;">
+    <label for="bookRemember" title="Keep showing a level's last seen size, faded, after it moves out of the 10 levels IBKR sends. Orders there may have been pulled since.">
+      <input id="bookRemember" type="checkbox" /> Remember levels</label>
+  </span>
+  <button type="button" class="od-button" id="bookPause" title="Freeze the view (space bar while the mouse is on the heatmap)">Pause</button>
+  <span class="hint" id="bookHint"></span>
+</h2>
+<div class="chart-card" id="bookCard">
+  <canvas id="bookCanvas" role="img" aria-label="Order book heatmap: resting size at each price over time, with trades" style="display:none;width:100%;"></canvas>
+  <div class="heatmap-placeholder" id="bookPlaceholder">Loading the order book…</div>
+  <div class="tooltip" id="bookTooltip"></div>
+  <div class="book-resize" id="bookResize" role="separator" aria-orientation="horizontal"
+       title="Drag to change the order book's height. Double-click to fit the window again."></div>
+</div>
+<p class="chart-note" id="bookLegend"></p>
+</section>
+</div>
+
+<!-- Option volume (volume.js): contracts traded and flow GEX from the
+     chains, moved here from the GEX tab 2026-10-13. Unlike everything above,
+     this comes from the connection serving option chains, not the tape, so
+     it covers any symbol, recorded or not. -->
+<div data-subtab="volume" data-subtab-title="Option volume">
+<h2 class="section-title" style="margin-top:32px;">
+  <span>Option volume</span>
+  <span class="hint" id="volSubtitle"></span>
+</h2>
+<div class="filter-row">
+  <div class="field">
+    <label for="volAllExpirations"><input id="volAllExpirations" type="checkbox" /> All expirations (up to 10)</label>
+  </div>
+  <div class="field">
+    <label for="volStrikeRange">Strikes around spot</label>
+    <select id="volStrikeRange">
+      <option value="20">20</option>
+      <option value="40" selected>40</option>
+      <option value="80">80</option>
+      <option value="9999">All</option>
+    </select>
+  </div>
+  <div class="field">
+    <label for="volMeasure">Measure</label>
+    <select id="volMeasure">
+      <!-- "no gamma" said out loud: under a dollar measure, a bare count
+           reads as though it must be weighted by something. -->
+      <option value="volume" selected>Contracts traded (volume, no gamma)</option>
+      <option value="gexVol">Dollar gamma × volume (flow GEX)</option>
+    </select>
+  </div>
+  <div class="field">
+    <label for="volSides">Sides</label>
+    <select id="volSides">
+      <option value="net" selected>Net (calls − puts)</option>
+      <option value="abs">Total (calls + puts)</option>
+      <option value="split">Split (calls vs puts)</option>
+    </select>
+  </div>
+  <div class="field">
+    <label for="volBarsLayout">Bars</label>
+    <select id="volBarsLayout">
+      <option value="vertical" selected>Vertical</option>
+      <option value="horizontal">Horizontal (strikes down the side)</option>
+    </select>
+  </div>
+  <div class="spacer"></div>
+  <div class="load-status" id="volStatus"></div>
+</div>
+
+<div class="heatmap-placeholder" id="volEmpty" style="display:none;"></div>
+<div id="volContent">
+  <div class="stat-row" id="volStats"></div>
+
+  <div class="flow-pair">
+  <div class="flow-cell">
+  <h2 class="section-title" style="margin-top:24px;">
+    <span id="volStrikeTitle">Net volume by strike</span>
+    <span class="hint">dashed lines: spot, gamma flip, call/put wall</span>
+  </h2>
+  <div class="legend" id="volLegend"></div>
+  <div class="chart-card">
+    <svg id="volChart" viewBox="0 0 960 420" preserveAspectRatio="xMidYMid meet"></svg>
+    <div class="tooltip" id="volTooltip"></div>
+  </div>
+
+  </div>
+  <div class="flow-cell">
+  <h2 class="section-title" style="margin-top:24px;">
+    <span>Volume heatmap — strikes × expirations</span>
+    <span class="hint">top = call volume · bottom = put volume · * = today (0DTE)</span>
+  </h2>
+  <div class="chart-card">
+    <svg id="volHeatmap" viewBox="0 0 960 420" preserveAspectRatio="xMidYMid meet"></svg>
+    <div class="heatmap-placeholder" id="volHeatmapPlaceholder">
+      No expiration data available for this symbol yet.
+    </div>
+    <div class="heatmap-legend" id="volHeatmapLegend">
+      <span class="legend-label">0</span>
+      <svg viewBox="0 0 220 14" preserveAspectRatio="none">
+        <defs>
+          <linearGradient id="volHeatmapGradient" x1="0" y1="0" x2="1" y2="0">
+            <stop offset="0%" stop-color="var(--diverge-mid)"></stop>
+            <stop offset="100%" stop-color="var(--pos)"></stop>
+          </linearGradient>
+        </defs>
+        <rect x="0" y="0" width="220" height="14" fill="url(#volHeatmapGradient)"></rect>
+      </svg>
+      <span class="legend-label" id="volHeatmapLegendMax"></span>
+    </div>
+    <div class="tooltip" id="volHeatmapTooltip"></div>
+  </div>
+
+  </div>
+  <div class="flow-cell">
+  <!-- Volume flow: the RATE contracts are printing at, per strike, over the
+       session, from the readings stored with each snapshot. -->
+  <h2 class="section-title" style="margin-top:24px;">
+    <span>Volume flow — strikes × time <button type="button" class="help-q" data-help="help-flow-volume-flow" title="How this works (Help)" aria-label="Help">?</button></span>
+    <span class="field" style="font-size:12px;">
+      <label for="volFlowSide">Side</label>
+      <select id="volFlowSide">
+        <option value="all" selected>All contracts</option>
+        <option value="calls">Calls</option>
+        <option value="puts">Puts</option>
+        <option value="net">Net (calls − puts)</option>
+      </select>
+    </span>
+    <!-- The page's one session picker, shared with the aggressor-flow card
+         and the GEX tab's session trend (gex:session-pick). Filled by
+         volume.js from /api/m/gex/gex-sessions. -->
+    <span class="field" style="font-size:12px;">
+      <label for="volFlowSession">Session</label>
+      <select id="volFlowSession">
+        <option value="" selected>Current session</option>
+      </select>
+    </span>
+    <span class="hint" id="volFlowHint"></span>
+  </h2>
+  <div class="chart-card">
+    <svg id="volFlow" viewBox="0 0 960 420" preserveAspectRatio="xMidYMid meet"></svg>
+    <div class="heatmap-placeholder" id="volFlowPlaceholder">
+      No readings yet this session — check back after the next refresh.
+    </div>
+    <div class="heatmap-legend" id="volFlowLegend">
+      <span class="legend-label" id="volFlowLegendMin"></span>
+      <!-- Its own gradient: the pole follows the selected side (Calls ramps
+           to --pos, Puts to --neg, All to --flow-all, Net diverges).
+           volume.js repoints these three stops. -->
+      <svg viewBox="0 0 220 14" preserveAspectRatio="none">
+        <defs>
+          <linearGradient id="volFlowGradient" x1="0" y1="0" x2="1" y2="0">
+            <stop id="volFlowStop0" offset="0%" stop-color="var(--diverge-mid)"></stop>
+            <stop id="volFlowStop1" offset="0%" stop-color="var(--diverge-mid)"></stop>
+            <stop id="volFlowStop2" offset="100%" stop-color="var(--flow-all)"></stop>
+          </linearGradient>
+        </defs>
+        <rect x="0" y="0" width="220" height="14" fill="url(#volFlowGradient)"></rect>
+      </svg>
+      <span class="legend-label" id="volFlowLegendMax"></span>
+    </div>
+    <div class="tooltip" id="volFlowTooltip"></div>
+  </div>
+  <p class="chart-note">
+    Contracts per 5 minutes. Volume is turnover, not direction: it can't say which side of the quote a contract traded on.
+  </p>
+  </div>
+  </div>
+</div>
+</div>
+</div>
+</div>

@@ -1,0 +1,45 @@
+/* The Chat tab. Colours from the shared tokens in web/css/app.css. The
+   names start with chatroom-: app.css's own chat-* classes are the AI's. */
+
+.chatroom {
+  position: relative; display: flex; flex-direction: column; margin-top: 12px;
+  height: clamp(320px, calc(100vh - 300px), 1000px);
+  border: 1px solid var(--border); border-radius: 8px; background: var(--surface-1);
+}
+.chatroom-list { flex: 1; min-height: 0; overflow-y: auto; padding: 10px 14px; font-size: 13px; line-height: 1.45; }
+.chatroom-empty { color: var(--text-secondary); padding: 14px 0; }
+.chatroom-empty .od-button { display: block; margin-top: 10px; }
+
+.chatroom-day {
+  text-align: center; font-size: 11px; color: var(--text-muted); margin: 10px 0 4px;
+  border-bottom: 1px solid var(--border); line-height: 0.1em;
+}
+.chatroom-day span { background: var(--surface-1); padding: 0 8px; }
+
+.chatroom-msg { padding: 2px 0; overflow-wrap: anywhere; }
+.chatroom-msg.first { margin-top: 8px; }
+.chatroom-head { display: flex; gap: 8px; align-items: baseline; }
+.chatroom-name { font-weight: 600; color: var(--accent-line); }
+.chatroom-time { font-size: 11px; color: var(--text-muted); font-variant-numeric: tabular-nums; }
+.chatroom-reply {
+  font-size: 11px; color: var(--text-muted); border-left: 2px solid var(--border); padding-left: 6px;
+  white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+}
+.chatroom-text { color: var(--text-primary); white-space: pre-wrap; }
+.chatroom-text a, .chatroom-file { color: var(--accent-line); }
+.chatroom-note { font-size: 11px; color: var(--text-muted); }
+.chatroom-file { display: block; font-size: 12px; }
+
+.chatroom-new {
+  position: absolute; left: 50%; transform: translateX(-50%); bottom: 96px;
+  border: 1px solid var(--border); border-radius: 12px; padding: 3px 12px; font: inherit; font-size: 12px;
+  background: var(--surface-1); color: var(--accent-line); cursor: pointer;
+}
+.chatroom-form { display: flex; gap: 8px; align-items: flex-end; padding: 8px 10px 4px; border-top: 1px solid var(--border); }
+.chatroom-form textarea {
+  flex: 1; min-width: 0; resize: none; font: inherit; font-size: 13px; padding: 6px 8px;
+  border: 1px solid var(--control-border); border-radius: 6px; background: var(--control-bg); color: var(--text-primary);
+}
+.chatroom-form textarea:focus-visible { outline: 2px solid var(--accent-line); outline-offset: 1px; }
+.chatroom-status { min-height: 18px; padding: 0 12px 6px; font-size: 11px; color: var(--text-muted); }
+.chatroom-status.error { color: var(--neg); }

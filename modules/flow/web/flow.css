@@ -1,0 +1,198 @@
+/* The flow tab: aggressor flow and large orders. Colours come from the
+   shared tokens in web/css/app.css (--bull, --bear, ...). */
+
+/* Aggressor flow (flow.js). Recorded columns get a neutral fill so a
+   strike that didn't trade reads as balanced; unrecorded columns are
+   hatched-looking empty space, never neutral — an outage must not look like
+   a quiet market. */
+.agg-col-bg { fill: var(--diverge-mid); pointer-events: none; }
+.agg-row-skip { stroke: var(--warning); stroke-width: 1.5; stroke-dasharray: 4 3; vector-effect: non-scaling-stroke; pointer-events: none; }
+.agg-col-gap { fill: none; stroke: var(--grid); stroke-width: 1; stroke-dasharray: 2 3; vector-effect: non-scaling-stroke; pointer-events: none; }
+.agg-hover { fill: none; stroke: var(--text-primary); stroke-width: 2; vector-effect: non-scaling-stroke; pointer-events: none; }
+#aggFlow { cursor: crosshair; touch-action: pan-y; }
+.flow-summary { display: flex; flex-wrap: wrap; gap: 6px 18px; font-size: 12px; margin-bottom: 10px; color: var(--text-secondary); font-variant-numeric: tabular-nums; }
+.flow-summary:empty { display: none; }
+.flow-summary-item { display: inline-flex; gap: 6px; align-items: baseline; }
+.flow-summary-label { color: var(--text-muted); }
+.flow-summary-val { color: var(--text-primary); font-weight: 600; }
+.flow-summary-sep { color: var(--text-muted); }
+.flow-bull::before, .flow-bear::before { content: ""; display: inline-block; width: 8px; height: 8px; border-radius: 2px; margin-right: 4px; }
+.flow-bull::before { background: var(--bull); }
+.flow-bear::before { background: var(--bear); }
+h2.section-title .hint.flow-behind { color: var(--warning); }
+
+/* Tape by expiration (byexp.js): the same cells as aggressor flow, plus a
+   strip of each expiration's total under the grid. */
+#byExp { cursor: pointer; touch-action: pan-y; }
+.byexp-zero { stroke: var(--grid); stroke-width: 1; vector-effect: non-scaling-stroke; }
+.byexp-total { fill: var(--text-secondary); font-variant-numeric: tabular-nums; }
+.byexp-spot { stroke-dasharray: 4 3; }
+.byexp-spot-label { fill: var(--text-primary); font-weight: 600; paint-order: stroke; stroke: var(--surface-1); stroke-width: 3px; }
+#byExpCustom input[type="time"] { font-size: 12px; }
+
+/* Large orders (flags.js). Inline above the aggressor-flow chart on
+   narrow screens; from 1600px a rail down the left of the tab that stays in
+   view while the page scrolls, with the charts beside it (.flow-main), two
+   to a row from 1900px. */
+.flags-card {
+  display: flex;
+  flex-direction: column;
+  margin-top: 24px;
+  background: var(--surface-1);
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  overflow: hidden;
+}
+.flags-card .flags-list { max-height: 360px; }
+.flow-main { min-width: 0; }
+@media (min-width: 1600px) {
+  .flow-layout {
+    display: grid;
+    grid-template-columns: 340px minmax(0, 1fr);
+    gap: 0 24px;
+    align-items: start;
+  }
+  .flags-card {
+    position: sticky;
+    top: 16px;
+    height: calc(100vh - 32px);
+  }
+  .flags-card .flags-list { max-height: none; }
+  /* The rail belongs to Options flow: the other sub-tabs get the full width. */
+  #panel-flow:not([data-subtab-active="options"]) .flow-layout { grid-template-columns: minmax(0, 1fr); }
+}
+@media (min-width: 1900px) {
+  .flow-pair {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+    gap: 0 24px;
+    align-items: start;
+  }
+}
+.flags-header { padding: 10px 12px; font-size: 13px; font-weight: 600; color: var(--text-secondary); border-bottom: 1px solid var(--border); display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+.flags-header-right { display: flex; align-items: center; gap: 8px; }
+.flags-header .count { font-weight: 400; color: var(--text-muted); font-size: 11px; font-variant-numeric: tabular-nums; }
+.flags-header select { font-size: 11px; }
+.flags-status { padding: 14px 12px; font-size: 12px; color: var(--text-muted); }
+.flags-status:empty { display: none; }
+.flags-list { flex: 1; min-height: 0; overflow-y: auto; }
+.flags-note { margin: 0; padding: 8px 12px 10px; font-size: 10px; line-height: 1.45; color: var(--text-muted); border-top: 1px solid var(--border); }
+
+/* One order. A real button, so rows are tab-reachable and Enter works. The
+   left bar carries direction in the same --bull/--bear pair as the heatmap;
+   MID and MIXED rows get no bar, because they have no direction to show. */
+.flag-row {
+  display: block; width: 100%; text-align: left;
+  font: inherit; color: inherit; background: none; cursor: pointer;
+  border: none; border-bottom: 1px solid var(--border); border-left: 3px solid transparent;
+  padding: 7px 10px 7px 9px;
+}
+.flag-row:hover, .flag-row:focus-visible { background: color-mix(in oklab, var(--text-primary) 5%, transparent); }
+.flag-row.flag-bull { border-left-color: var(--bull); }
+.flag-row.flag-bear { border-left-color: var(--bear); }
+.flag-top { display: flex; align-items: baseline; gap: 8px; font-size: 12px; font-variant-numeric: tabular-nums; }
+.flag-time { color: var(--text-muted); font-size: 11px; }
+.flag-contract { font-weight: 600; }
+.flag-size { color: var(--text-secondary); }
+.flag-prem { font-weight: 600; margin-left: auto; }
+.flag-lean { font-size: 10px; font-weight: 600; letter-spacing: 0.03em; color: var(--text-muted); min-width: 44px; text-align: right; }
+.flag-bull .flag-lean { color: var(--bull); }
+.flag-bear .flag-lean { color: var(--bear); }
+.flag-sub { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 6px; margin-top: 2px; font-size: 11px; color: var(--text-muted); font-variant-numeric: tabular-nums; }
+/* A multi-leg package: a header coloured by its net lean (none when the
+   legs don't add up to one way) over its legs, which are indented and
+   quieter so the header reads as the order. */
+.flag-pkg-head .flag-lean { min-width: 60px; }
+.flag-legname { color: var(--text-secondary); }
+.flag-legname-bull { color: var(--bull); }
+.flag-legname-bear { color: var(--bear); }
+.flag-leg { padding: 5px 10px 5px 24px; background: color-mix(in oklab, var(--text-primary) 2.5%, transparent); }
+.flag-leg .flag-top { font-size: 11px; }
+.flag-leg .flag-contract { font-weight: 500; }
+.flag-tag { font-size: 9px; font-weight: 600; letter-spacing: 0.04em; padding: 0 4px; border-radius: 3px; border: 1px solid var(--border); color: var(--text-secondary); }
+/* A newly arrived order fades in from a tint, so a glance tells you what
+   the last poll added. Off for anyone who asked for less motion. */
+.flag-new { animation: flag-arrive 2.4s ease-out; }
+@keyframes flag-arrive { from { background: color-mix(in oklab, var(--accent-line) 18%, transparent); } to { background: transparent; } }
+@media (prefers-reduced-motion: reduce) { .flag-new { animation: none; } }
+
+/* Order flow (orderflow.js): price over delta per bar over cumulative
+   delta, three panels on one time axis, each with its own scale. Bought is
+   --bull and sold --bear, the tab's pair; numbers stay in text tokens. */
+#ofChart { cursor: crosshair; touch-action: pan-y; }
+.of-panel-label { fill: var(--text-secondary); font-size: 11px; font-weight: 600; }
+.of-range { stroke: var(--text-muted); stroke-width: 1; fill: none; opacity: 0.55; pointer-events: none; }
+.of-close { stroke: var(--text-primary); stroke-width: 1.5; fill: none; stroke-linejoin: round; pointer-events: none; }
+.of-cvd { stroke: var(--accent-line); stroke-width: 2; fill: none; stroke-linejoin: round; pointer-events: none; }
+.of-up { fill: var(--bull); pointer-events: none; }
+.of-down { fill: var(--bear); pointer-events: none; }
+.of-zero { stroke: var(--text-muted); stroke-width: 1; pointer-events: none; }
+.of-bias { fill: var(--diverge-mid); pointer-events: none; }
+.of-bias-up { fill: var(--bull); }
+.of-bias-down { fill: var(--bear); }
+.of-flip { stroke: var(--text-muted); stroke-width: 1; stroke-dasharray: 1 3; pointer-events: none; }
+.of-gap { stroke: var(--warning); stroke-width: 1.5; stroke-dasharray: 4 3; pointer-events: none; }
+.of-cross { stroke: var(--text-primary); stroke-width: 1; opacity: 0.5; pointer-events: none; }
+.of-window { fill: var(--text-primary); opacity: 0.06; pointer-events: none; }
+.of-sign { stroke: var(--surface-1); stroke-width: 1.5; paint-order: stroke; pointer-events: none; }
+.of-sign-up { fill: var(--bull); }
+.of-sign-down { fill: var(--bear); }
+.of-sign-letter { fill: var(--text-primary); font-size: 10px; font-weight: 700; paint-order: stroke; stroke: var(--surface-1); stroke-width: 3px; pointer-events: none; }
+.of-signs { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 12px; font-size: 12px; }
+.of-signs:empty { display: none; }
+.of-signs-none { color: var(--text-muted); }
+.of-sign-chip {
+  display: inline-flex; align-items: baseline; gap: 8px; font: inherit; font-size: 12px; color: var(--text-primary);
+  background: none; cursor: pointer; padding: 4px 8px; border: 1px solid var(--border); border-left-width: 3px;
+  border-radius: 4px; font-variant-numeric: tabular-nums;
+}
+.of-sign-chip:hover, .of-sign-chip:focus-visible { background: color-mix(in oklab, var(--text-primary) 5%, transparent); }
+.of-chip-up { border-left-color: var(--bull); }
+.of-chip-down { border-left-color: var(--bear); }
+.of-chip-time, .of-chip-delta { color: var(--text-muted); font-size: 11px; }
+
+/* Footprint (orderflow.js): sold x bought at each price, bar by bar. The
+   cell's tint is its delta; the numbers are the exact counts. */
+#fpChart { cursor: crosshair; touch-action: pan-y; }
+.fp-col { fill: var(--diverge-mid); opacity: 0.35; pointer-events: none; }
+.fp-cell { pointer-events: none; }
+.fp-buy { fill: var(--bull); }
+.fp-sell { fill: var(--bear); }
+.fp-unk { fill: var(--text-muted); opacity: 0.5; }
+.fp-flat { fill: var(--text-muted); }
+.fp-num { fill: var(--text-primary); font-size: 10.5px; font-variant-numeric: tabular-nums; pointer-events: none; }
+.fp-x { fill: var(--text-muted); font-size: 9px; pointer-events: none; }
+.fp-foot { fill: var(--text-primary); font-size: 11px; font-variant-numeric: tabular-nums; pointer-events: none; }
+.fp-poc { fill: none; stroke: var(--text-primary); stroke-width: 1; pointer-events: none; }
+.fp-close { fill: var(--text-primary); pointer-events: none; }
+.fp-stat { pointer-events: none; }
+.fp-vol { fill: var(--accent-line); opacity: 0.45; }
+.fp-stat.fp-vol { opacity: 1; }
+.fp-vol-loud { opacity: 1; }
+.fp-vol-avg { fill: none; stroke: var(--warning); stroke-width: 1.5; pointer-events: none; }
+.fp-wick { stroke: var(--text-secondary); stroke-width: 1.2; pointer-events: none; }
+#fpEarlier, #fpLater, #fpLatest { font-size: 12px; padding: 2px 8px; }
+
+/* Large prints (orderflow.js): the list reuses the large-orders rows
+   (.flag-row); the dots sit on the order-flow price panel. A trapped
+   order is ringed and its tag stands out, in text ink, not a series hue. */
+.lp-card { margin-top: 16px; }
+.lp-card .flags-list { max-height: 420px; }
+.lp-kind { min-width: 72px; }
+.lp-outcome { text-transform: none; letter-spacing: 0; }
+.lp-trapped { color: var(--text-primary); border-color: var(--text-primary); font-weight: 700; }
+.lp-pending, .lp-unknown { color: var(--text-muted); }
+.of-lp { stroke: var(--surface-1); stroke-width: 1; fill-opacity: 0.8; pointer-events: none; }
+.of-lp-buy { fill: var(--bull); }
+.of-lp-sell { fill: var(--bear); }
+.of-lp-trapped { stroke: var(--text-primary); stroke-width: 2; }
+/* Not the large-orders rail: an ordinary card at every width. */
+.flags-card.lp-card { position: static; height: auto; }
+.flags-card.lp-card .flags-list { max-height: 420px; }
+.fp-day { stroke: var(--text-muted); stroke-width: 1; stroke-dasharray: 3 3; opacity: 0.7; pointer-events: none; }
+#fpChart.fp-grabbing { cursor: grabbing; }
+/* The order book's height handle (book.js): a grip under the heatmap. */
+.book-resize { height: 10px; margin: 4px -16px -12px; cursor: row-resize; position: relative; touch-action: none; }
+.book-resize::after { content: ""; position: absolute; left: 50%; top: 3px; width: 44px; height: 4px; margin-left: -22px;
+  border-radius: 2px; background: var(--border); }
+.book-resize:hover::after, .book-resize.active::after { background: var(--text-muted); }

@@ -1,0 +1,11 @@
+# Direct dependencies. requirements-lock.txt pins the exact set (these plus
+# everything they pull in) that the Windows build and a fresh clone use.
+fastapi~=0.136
+uvicorn~=0.48
+requests~=2.34
+websockets~=16.0        # the recorder
+keyring~=25.7            # API keys in Windows Credential Manager (or the OS's own store)
+comtypes~=1.4; sys_platform == "win32"   # TOS RTD: thinkorswim's RTD server is COM
+ib_async==2.0.1         # IBKR: talks to IB Gateway; 2.1.0 pins tzdata<2026, which conflicts below
+tzdata>=2026.2          # Windows has no time zone database of its own; newer is always better
+pywebview~=6.2          # the app's own window (server/window.py): WebView2 on Windows, WebKit on a Mac

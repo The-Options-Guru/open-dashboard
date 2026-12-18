@@ -1,0 +1,14 @@
+# The Exposure tab (titled GEX until 0.8.80; its name and routes stay "gex"):
+# gamma, delta, vanna and charm exposure by strike, levels, the heatmap, IV skew and
+# the session trend, for the selected symbol. Option volume and flow GEX
+# are the Flow tab's (modules/flow/web/volume.js). See
+# server/modules.py for the fields.
+title = "Exposure"
+order = 10
+tier = "free"
+requires = ["option_chains", "quotes"]
+optional = ["bars"]   # the price chart
+# common.js first: the others read window.ODGex. dashboard.js after the
+# charts: it starts the first load, which draws them all.
+scripts = ["common.js", "strikes.js", "price.js", "trend.js", "skew.js",
+           "heatmap.js", "dashboard.js", "keep.js"]

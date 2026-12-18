@@ -1,0 +1,226 @@
+<!-- The Recorder tab (recorder.js): the background recorder's state, the
+     symbols it records, and its recent log. How it all works is in the Help
+     tab (web/help.md, "Recorder"); each "?" opens it there (js/help.js). -->
+<h2 class="section-title">
+  <span>Recorder</span>
+  <span class="hint" id="recWhen"></span>
+</h2>
+<p class="rec-about">Records every option trade (time &amp; sales) of the symbols below, for the Flow tab.
+  <button type="button" class="help-q" data-help="help-recorder" title="How this works (Help)" aria-label="Help">?</button></p>
+<p class="rec-remote chart-card" id="recRemote" hidden></p>
+<div class="rec-status chart-card" id="recStatus">
+  <span class="rec-label" id="recMainLabel" hidden>Options</span>
+  <span class="rec-state" id="recState">Loading…</span>
+  <span class="rec-detail" id="recDetail"></span>
+</div>
+<!-- The futures on the list record on their own schedule (server/recorder_job.py). -->
+<!-- The stocks' own trades, when another connection records them (Recorder
+     (stock trades) on the Connections tab, server/recorder_job.py). -->
+<div class="rec-status chart-card" id="recStockStatus" style="margin-top:8px;" hidden>
+  <span class="rec-label">Stock trades</span>
+  <span class="rec-state" id="recStockState"></span>
+  <span class="rec-detail" id="recStockDetail"></span>
+</div>
+<div class="rec-status chart-card" id="recFutStatus" style="margin-top:8px;" hidden>
+  <span class="rec-label">Futures</span>
+  <span class="rec-state" id="recFutState"></span>
+  <span class="rec-detail" id="recFutDetail"></span>
+</div>
+
+<!-- When the recorder runs (core/recording.py PRESETS, server/recorder_job.py). -->
+<h2 class="section-title" style="margin-top:24px;">
+  <span>Recording hours <button type="button" class="help-q" data-help="help-recorder-recording-hours" title="How this works (Help)" aria-label="Help">?</button></span>
+</h2>
+<div class="chart-card">
+  <div class="filter-row rec-add">
+    <div class="rec-presets" role="group" aria-label="Preset hours">
+      <button type="button" class="rec-button" data-preset="regular" title="09:20 to 16:05 ET: the regular session">Regular</button>
+      <button type="button" class="rec-button" data-preset="extended" title="04:00 to 20:00 ET: pre-market and after hours too">Extended</button>
+      <button type="button" class="rec-button" data-preset="overnight" title="20:00 ET the evening before to 16:05 ET: overnight trading, then the regular session">Overnight</button>
+    </div>
+    <div class="field">
+      <label for="recStart">Start (ET)</label>
+      <input id="recStart" type="time" step="60" />
+    </div>
+    <div class="field">
+      <label for="recUntil">Stop (ET)</label>
+      <input id="recUntil" type="time" step="60" />
+    </div>
+    <div class="spacer"></div>
+    <button type="button" class="rec-button rec-primary" id="recHoursSave" disabled>Save</button>
+  </div>
+  <p class="rec-message" id="recHoursMessage"></p>
+  <p class="chart-note">Weekdays, in New York time. A stop earlier than the start begins the evening before.</p>
+</div>
+
+<h2 class="section-title" style="margin-top:24px;">
+  <span>Time &amp; sales: symbols recorded <button type="button" class="help-q" data-help="help-recorder-recorded-symbols" title="How this works (Help)" aria-label="Help">?</button></span>
+  <span class="hint" id="recSource"></span>
+</h2>
+<div class="chart-card">
+  <table class="rec-table">
+    <thead>
+      <tr><th>Symbol</th><th>Root</th><th title="Record every listed expiration, not only the front one. The front expiration keeps its place on the stream; the later ones share what room is left, nearest the money first.">All expirations</th><th></th></tr>
+    </thead>
+    <tbody id="recRows"></tbody>
+  </table>
+  <p class="rec-limit" id="recLimit" hidden></p>
+  <div class="filter-row rec-add">
+    <div class="field">
+      <label for="recAddSymbol">Add</label>
+      <input id="recAddSymbol" type="text" maxlength="10" placeholder="Symbol" />
+    </div>
+    <div class="field">
+      <label for="recAddRoot">Root</label>
+      <select id="recAddRoot" disabled></select>
+    </div>
+    <button type="button" class="rec-button" id="recAdd" disabled>Add</button>
+    <div class="spacer"></div>
+    <button type="button" class="rec-button" id="recRevert" disabled>Undo changes</button>
+    <button type="button" class="rec-button rec-primary" id="recSave" disabled>Save</button>
+  </div>
+  <p class="rec-message" id="recMessage"></p>
+  <p class="chart-note">
+    Saving restarts a running recorder, which leaves a few seconds unrecorded.
+    Futures: type <b>/ES</b>, <b>/NQ</b>…
+    <button type="button" class="rec-link" id="recForget" hidden>Use the list in settings.toml instead</button>
+  </p>
+</div>
+
+<h2 class="section-title" style="margin-top:24px;">
+  <span>GEX readings <button type="button" class="help-q" data-help="help-recorder-gex-readings" title="How this works (Help)" aria-label="Help">?</button></span>
+  <span class="hint" id="gwHint"></span>
+</h2>
+<div class="chart-card">
+  <table class="rec-table gw-table">
+    <thead>
+      <tr><th>Symbol</th><th>Root</th><th>Last reading</th><th></th></tr>
+    </thead>
+    <tbody id="gwRows"></tbody>
+  </table>
+  <div class="filter-row rec-add">
+    <div class="field">
+      <label for="gwAddSymbol">Add</label>
+      <input id="gwAddSymbol" type="text" maxlength="10" placeholder="Symbol" />
+    </div>
+    <div class="field">
+      <label for="gwAddRoot">Root</label>
+      <select id="gwAddRoot" disabled></select>
+    </div>
+    <button type="button" class="rec-button" id="gwAdd" disabled>Add</button>
+  </div>
+  <p class="rec-message" id="gwMessage"></p>
+  <p class="chart-note">The Exposure tab's session trend for these is read every 5 minutes, whatever is on screen. Changes save at once.</p>
+</div>
+
+<h2 class="section-title" style="margin-top:24px;">
+  <span>Stored tape <button type="button" class="help-q" data-help="help-recorder-stored-tape" title="How this works (Help)" aria-label="Help">?</button></span>
+  <span class="hint" id="stoTotal"></span>
+</h2>
+<div class="chart-card">
+  <div class="filter-row sto-keep">
+    <div class="field">
+      <label for="stoKeep">Keep</label>
+      <select id="stoKeep"></select>
+    </div>
+  </div>
+  <table class="rec-table sto-table">
+    <thead>
+      <tr><th>Connection</th><th>On disk</th><th>Days recorded</th><th></th></tr>
+    </thead>
+    <tbody id="stoRows"></tbody>
+  </table>
+  <p class="rec-message" id="stoMessage"></p>
+  <p class="chart-note">Deleted tape can't be recorded again. The Flow tab's charts keep their own 30 days either way.</p>
+</div>
+
+<h2 class="section-title" style="margin-top:24px;">
+  <span>Dashboard data <button type="button" class="help-q" data-help="help-recorder-dashboard-data" title="How this works (Help)" aria-label="Help">?</button></span>
+</h2>
+<div class="chart-card">
+  <table class="rec-table sto-table">
+    <thead>
+      <tr><th>Connection</th><th>Flow and large orders</th><th>Open interest</th><th></th></tr>
+    </thead>
+    <tbody id="upRows"></tbody>
+  </table>
+  <p class="rec-message" id="upMessage"></p>
+  <p class="chart-note">The Flow tab's charts and large orders (30 days) and open interest (400 days). Deleted days aren't uploaded again.</p>
+</div>
+
+<!-- The developer's testing tool (compare.js): shown only in a copy run from
+     source; the installed app doesn't have it (server/app.py). -->
+<div id="cmpSection" hidden>
+<h2 class="section-title" style="margin-top:24px;">
+  <span>Testing: record every source</span>
+  <span class="hint">to check what each connection sends</span>
+</h2>
+<div class="chart-card cmp-switches">
+  <label class="cmp-switch">
+    <input type="checkbox" id="cmpTapeAll" />
+    <span><strong>Time &amp; sales from every connection that has it</strong>, not just the one
+      serving it. <span class="cmp-hint" id="cmpTapeHint"></span></span>
+  </label>
+  <div class="cmp-jobs" id="cmpTapeJobs"></div>
+  <label class="cmp-switch">
+    <input type="checkbox" id="cmpCapture" />
+    <span><strong>Quotes and option chains from every connection</strong>, every
+      <select id="cmpInterval" aria-label="How often"></select>
+      any time on a weekday, for the symbols above. <span class="cmp-hint" id="cmpCaptureHint"></span></span>
+  </label>
+  <div class="cmp-jobs" id="cmpCaptureJobs"></div>
+  <p class="rec-message" id="cmpMessage"></p>
+  <p class="chart-note">
+    Each recorder stores its tape under its own connection, so the Flow tab can
+    show either one and nothing mixes. The capture asks every connection at the
+    same moment for each symbol's nearest expiration, keeps the strikes within
+    2% of the price, and keeps 7 days of it in data/source-capture.db. Both
+    use your connections' own limits: turn them off when you're done testing.
+  </p>
+</div>
+
+<h2 class="section-title" style="margin-top:24px;">
+  <span>Compare sources</span>
+  <span class="hint" id="cmpWhen"></span>
+</h2>
+<div class="chart-card">
+  <div class="filter-row cmp-controls">
+    <div class="field">
+      <label for="cmpSymbol">Symbol</label>
+      <select id="cmpSymbol"></select>
+    </div>
+    <div class="field">
+      <label for="cmpDate">Day</label>
+      <select id="cmpDate"></select>
+    </div>
+    <div class="field">
+      <label for="cmpTime">Time</label>
+      <select id="cmpTime"></select>
+    </div>
+    <label class="cmp-follow"><input type="checkbox" id="cmpFollow" checked /> Latest</label>
+    <div class="field">
+      <label for="cmpMetric">Show</label>
+      <select id="cmpMetric"></select>
+    </div>
+  </div>
+  <div id="cmpSources"></div>
+  <div class="cmp-scroll"><table class="cmp-table" id="cmpTable"></table></div>
+  <p class="rec-message" id="cmpSummary"></p>
+  <p class="chart-note">
+    A highlighted cell is more than a little off from the other sources at that
+    strike (prices by more than 10¢ or 1%, volume by more than 2%, open interest
+    at all, IV by more than a point). Sources are asked within a second or two
+    of each other, so a price can move in between; open interest should match
+    exactly. IV marked ~ is solved from the mid, where the source sends none.
+    "Tape" counts the contracts each recorder saw: the last whole minute before
+    the round, or the day so far, which should come close to the volume column.
+  </p>
+</div>
+</div>
+
+<h2 class="section-title" style="margin-top:24px;">
+  <span>Recent log</span>
+  <span class="hint">recorder/logs/ has the full days
+    <button type="button" class="rec-button" id="recCopyLog" style="margin-left:8px;">Copy log</button></span>
+</h2>
+<pre class="rec-log chart-card" id="recLog"></pre>

@@ -1,0 +1,10 @@
+# The Chain tab: the option chain for the selected symbol, root and
+# expiration. The example module: docs/writing-a-module.md walks through it.
+# See server/modules.py for the fields.
+title = "Chain"
+order = 30
+tier = "free"
+requires = ["option_chains"]
+optional = ["quotes"]   # spot, to mark the money
+scripts = ["chain.js"]
+styles = ["chain.css"]

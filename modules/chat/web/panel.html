@@ -1,0 +1,19 @@
+<!-- The Chat tab (chat.js): the members' chat, one channel of the Discord
+     server, read and posted to through the license service. -->
+<h2 class="section-title">
+  <span>Members' chat <button type="button" class="help-q" data-help="help-chat" title="How this works (Help)" aria-label="Help">?</button></span>
+  <span class="hint" id="chatroomWhen"></span>
+</h2>
+<div class="chatroom" id="chatroom">
+  <div class="chatroom-list" id="chatroomList" role="log" aria-live="polite" aria-label="Chat messages"></div>
+  <button type="button" class="chatroom-new" id="chatroomNew" hidden>New messages ↓</button>
+  <form class="chatroom-form" id="chatroomForm" hidden>
+    <textarea id="chatroomText" rows="2" maxlength="1500" placeholder="Message the members' chat. Enter sends, Shift+Enter starts a new line." aria-label="Your message"></textarea>
+    <button type="submit" class="od-button od-primary" id="chatroomSend">Send</button>
+  </form>
+  <div class="chatroom-status" id="chatroomStatus"></div>
+</div>
+<p class="chart-note">
+  This is a channel of our Discord server: what you send appears there under your Discord name,
+  and the server's rules apply. Messages are members' own opinions, not advice, and not from the app.
+</p>

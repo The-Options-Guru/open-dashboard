@@ -1,0 +1,75 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>Open Dashboard</title>
+<meta name="description" content="A local trading workstation: your own data connections, brought together in one place." />
+<!-- The icons are generated from a design script — don't hand-edit them.
+     favicon.ico is listed first for browsers that ignore the SVG, which they
+     then override with it; both are declared because a browser requests
+     /favicon.ico from the root regardless, and without the file that miss
+     reaches the server as a 404 on every cold load. -->
+<link rel="icon" href="/favicon.ico" sizes="32x32" />
+<link rel="icon" href="/favicon.svg" type="image/svg+xml" />
+<link rel="apple-touch-icon" href="/apple-touch-icon.png" />
+<link rel="stylesheet" href="/css/app.css" />
+</head>
+<body>
+<div class="viz-root">
+  <header class="shell-header">
+    <h1>Open Dashboard</h1>
+    <!-- The selection every tab follows (js/selection.js). -->
+    <div class="filter-row selection-bar">
+      <!-- Back and Forward through what was on screen (js/history.js). -->
+      <div class="history-buttons">
+        <button type="button" class="od-button history-button" id="historyBack" disabled
+                title="Back (Alt+Left)" aria-label="Back">&#8592;</button>
+        <button type="button" class="od-button history-button" id="historyForward" disabled
+                title="Forward (Alt+Right)" aria-label="Forward">&#8594;</button>
+      </div>
+      <div class="field">
+        <label for="symbolInput">Symbol</label>
+        <input id="symbolInput" type="text" value="SPX" list="symbolPresets" maxlength="10" />
+        <!-- The last symbols loaded (selection.js); these until there are any. -->
+        <datalist id="symbolPresets">
+          <option value="SPX"></option>
+          <option value="SPY"></option>
+          <option value="QQQ"></option>
+          <option value="IWM"></option>
+          <option value="NDX"></option>
+        </datalist>
+      </div>
+      <div class="field">
+        <label for="rootSelect">Root</label>
+        <select id="rootSelect"></select>
+      </div>
+      <div class="field">
+        <label for="expirationSelect">Expiration</label>
+        <select id="expirationSelect"></select>
+      </div>
+      <button type="button" class="od-button" id="selectionRefresh"
+              title="Reload this symbol's roots and expirations, then every tab">Refresh</button>
+      <div class="load-status" id="selectionStatus"></div>
+    </div>
+    <!-- One tab per module in modules/, drawn by js/shell.js from /api/modules. -->
+    <nav class="tabs" id="tabs" role="tablist" aria-label="Tabs"></nav>
+  </header>
+  <main id="panels">
+    <p class="shell-status" id="shellStatus">Loading…</p>
+  </main>
+</div>
+<!-- The charts' library and the component every tab draws a price chart with. -->
+<script src="/js/util.js"></script>
+<script src="/vendor/lightweight-charts/lightweight-charts.standalone.production.js"></script>
+<script src="/js/chart.js"></script>
+<script src="/js/indicators.js"></script>
+<script src="/js/drawings.js"></script>
+<script src="/js/history.js"></script>
+<script src="/js/selection.js"></script>
+<script src="/js/connections.js"></script>
+<script src="/js/about.js"></script>
+<script src="/js/help.js"></script>
+<script src="/js/shell.js"></script>
+</body>
+</html>

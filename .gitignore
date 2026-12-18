@@ -1,0 +1,42 @@
+# Your settings and API keys never go in git.
+config/settings.toml
+# The Connections page's list; its keys are in the OS's credential store.
+config/connections.json
+# When you acknowledged the disclaimer.
+config/acknowledged.json
+.env
+.env.*
+!.env.example
+
+# Local data
+data/
+logs/
+recorder/data/
+recorder/logs/
+
+__pycache__/
+.venv/
+*.pyc
+
+# Real provider responses recorded for local tests. Never commit them: shipping
+# a vendor's data in the repo is redistribution (ROADMAP.md, boundary 1).
+tests/fixtures/recorded/
+
+# The Windows build (packaging/build.py).
+build/
+
+# The license service: wrangler's working files. Its keys never live in the repo.
+license-service/node_modules/
+license-service/.wrangler/
+license-service/.dev.vars
+
+# Conversions made by tests/pine_samples/run.py, to read.
+tests/pine_samples/out/
+
+# Screenshots and other working images, not part of the app.
+images/
+
+# The AI test set (tools/ai_eval): contexts captured from a running app and
+# the models' replies hold a vendor's data. suite.json (questions) is kept.
+tools/ai_eval/captured/
+tools/ai_eval/runs/

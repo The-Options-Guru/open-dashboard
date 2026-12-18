@@ -1,0 +1,51 @@
+/* The Odds tab. Colours from the shared tokens in web/css/app.css. */
+
+.filter-row input#oddsFilter { width: 150px; }
+.odds-list { margin-top: 16px; display: grid; grid-template-columns: repeat(auto-fill, minmax(360px, 1fr)); gap: 12px; }
+.odds-empty { color: var(--text-secondary); padding: 14px 10px; }
+
+.odds-event {
+  border: 1px solid var(--border); border-radius: 8px; padding: 10px 14px;
+  background: var(--surface-1); min-width: 0;
+}
+.odds-head { display: flex; gap: 8px; align-items: baseline; justify-content: space-between; }
+.odds-event-title {
+  font-size: 14px; font-weight: 600; color: var(--text-primary); text-decoration: none; line-height: 1.35;
+}
+a.odds-event-title:hover { color: var(--accent-line); text-decoration: underline; }
+.odds-meta { font-size: 11px; color: var(--text-muted); margin-top: 2px; }
+
+.odds-table { width: 100%; min-width: 0; table-layout: auto; border-collapse: collapse; margin-top: 8px; font-size: 12px; font-variant-numeric: tabular-nums; }
+.odds-table th { font-weight: 500; color: var(--text-muted); text-align: right; padding: 2px 0 2px 8px; font-size: 11px; }
+.odds-table th:first-child { text-align: left; padding-left: 0; }
+.odds-table td { padding: 3px 0 3px 8px; text-align: right; white-space: nowrap; }
+.odds-table td.odds-label {
+  text-align: left; padding-left: 0; color: var(--text-secondary); white-space: normal; max-width: 160px;
+}
+.odds-table td.odds-bar-cell { width: 38%; }
+.odds-bar { position: relative; height: 14px; border-radius: 3px; background: var(--grid); overflow: hidden; }
+.odds-bar > span { position: absolute; left: 0; top: 0; bottom: 0; background: var(--accent-line); opacity: 0.55; }
+.odds-chance { font-weight: 600; color: var(--text-primary); min-width: 40px; }
+.odds-up { color: var(--pos); }
+.odds-down { color: var(--neg); }
+.odds-flat { color: var(--text-muted); }
+
+.odds-actions { display: flex; gap: 10px; margin-top: 6px; }
+.odds-link {
+  background: none; border: none; padding: 0; font: inherit; font-size: 12px;
+  color: var(--accent-line); cursor: pointer;
+}
+.odds-link:hover { text-decoration: underline; }
+
+.odds-chart { margin-top: 8px; }
+.odds-chart svg { display: block; width: 100%; height: auto; overflow: visible; }
+.odds-chart .odds-grid { stroke: var(--grid); stroke-width: 1; }
+.odds-chart .odds-axis-label { fill: var(--text-muted); font-size: 10px; }
+.odds-chart polyline { fill: none; stroke-width: 1.6; stroke-linejoin: round; }
+.odds-chart .odds-s0 { stroke: var(--accent-line); color: var(--accent-line); }
+.odds-chart .odds-s1 { stroke: var(--bull); color: var(--bull); }
+.odds-chart .odds-s2 { stroke: var(--bear); color: var(--bear); }
+.odds-chart .odds-s3 { stroke: var(--warning); color: var(--warning); }
+.odds-legend { display: flex; flex-wrap: wrap; gap: 4px 12px; font-size: 11px; color: var(--text-secondary); margin-top: 4px; }
+.odds-legend i { display: inline-block; width: 10px; height: 3px; border-radius: 2px; background: currentColor; vertical-align: middle; margin-right: 4px; }
+.odds-chart-note { font-size: 11px; color: var(--text-muted); }

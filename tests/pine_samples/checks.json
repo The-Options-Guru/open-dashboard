@@ -1,0 +1,35 @@
+{
+  "_": "What each converted sample must do (tests/pine_samples/run.py). Each check is a JavaScript expression, run on made-up bars with the indicator's default inputs: true passes. In scope: def and got (the indicator as the page accepts it: got.plots drawn, got.edges hidden, got.fills), code, bars, ta (web/js/indicator-lib.js), close/high/low (arrays), and helpers: matches(series) - some line plot, drawn or hidden, equals series wherever it has a value (95% of those bars, to 1e-6); onAt(plot) - the bars a markers or background plot is on; plotsOf(type).",
+  "1_supertrend": {
+    "the line is Pine's supertrend(3, 10)": "matches(ta.supertrend(bars, 3, 10).line)",
+    "turns are marked": "plotsOf('markers').length >= 1 && plotsOf('markers').every(p => onAt(p).length > 0)",
+    "the cloud is filled": "got.fills.length >= 1",
+    "the author's notice is kept": "code.includes('Mozilla Public License 2.0') && code.includes('© sample_author')"
+  },
+  "2_macd": {
+    "MACD is EMA 12 less EMA 26": "matches(ta.sub(ta.ema(close, 12), ta.ema(close, 26)))",
+    "the signal is its EMA 9": "matches(ta.ema(ta.sub(ta.ema(close, 12), ta.ema(close, 26)), 9))",
+    "the histogram is coloured bar by bar": "plotsOf('histogram').some(p => p.colors && new Set(p.colors.filter(Boolean)).size >= 3)",
+    "a zero level": "def.levels.includes(0)"
+  },
+  "3_squeeze": {
+    "momentum is the script's linreg": "matches(ta.linreg(ta.sub(close, ta.mul(0.5, ta.add(ta.mul(0.5, ta.add(ta.highest(high, 20), ta.lowest(low, 20))), ta.sma(close, 20)))), 20, 0))",
+    "squeeze shading on the script's bars (its BB uses the KC multiplier, 1.5)": "(() => { const b = ta.sma(close, 20), d = ta.mul(1.5, ta.stdev(close, 20)), r = ta.sma(ta.tr(bars), 20); const want = close.map((_, i) => b[i] !== null && r[i] !== null && b[i] - d[i] > b[i] - 1.5 * r[i] && b[i] + d[i] < b[i] + 1.5 * r[i]); const bg = plotsOf('background')[0]; return !!bg && JSON.stringify(onAt(bg)) === JSON.stringify(want.flatMap((on, i) => on ? [i] : [])); })()",
+    "it has a pane of its own": "def.overlay === false"
+  },
+  "4_pivots": {
+    "pivot highs sit on the pivot bar": "(() => { const ref = ta.pivothigh(high, 5, 5); const want = ref.flatMap((v, i) => v === null ? [] : [i - 5]); return plotsOf('markers').some(p => JSON.stringify(onAt(p)) === JSON.stringify(want)); })()",
+    "pivot lows sit on the pivot bar": "(() => { const ref = ta.pivotlow(low, 5, 5); const want = ref.flatMap((v, i) => v === null ? [] : [i - 5]); return plotsOf('markers').some(p => JSON.stringify(onAt(p)) === JSON.stringify(want)); })()",
+    "on the price": "def.overlay === true"
+  },
+  "5_strategy": {
+    "the fast EMA": "matches(ta.ema(close, 9))",
+    "the slow EMA": "matches(ta.ema(close, 21))",
+    "no orders": "!/strategy\\./.test(code)"
+  },
+  "6_mtf": {
+    "the chart's EMA 20": "matches(ta.ema(close, 20))",
+    "no made-up daily line": "!got.plots.concat(got.edges).some(p => /daily/i.test(p.key + ' ' + p.label))",
+    "says what it left out": "/request\\.security|other timeframe|daily/i.test(code.split('indicator(')[0])"
+  }
+}

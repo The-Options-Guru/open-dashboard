@@ -1,0 +1,3 @@
+# The recorder uses the dashboard's connectors/, so it needs the dashboard's
+# dependencies. Prefer the exact set: pip install -r ../requirements-lock.txt
+-r ../requirements.txt

@@ -1,0 +1,12 @@
+//@version=5
+indicator("Pivot Highs and Lows sample", overlay=true, max_labels_count=500)
+leftLen = input.int(5, "Left bars", minval=1)
+rightLen = input.int(5, "Right bars", minval=1)
+ph = ta.pivothigh(high, leftLen, rightLen)
+pl = ta.pivotlow(low, leftLen, rightLen)
+plotshape(ph, "Pivot high", style=shape.triangledown, location=location.abovebar, color=color.red, offset=-rightLen)
+plotshape(pl, "Pivot low", style=shape.triangleup, location=location.belowbar, color=color.teal, offset=-rightLen)
+if not na(ph)
+    label.new(bar_index[rightLen], ph, str.tostring(ph, format.mintick), style=label.style_label_down, color=color.red, textcolor=color.white)
+if not na(pl)
+    label.new(bar_index[rightLen], pl, str.tostring(pl, format.mintick), style=label.style_label_up, color=color.teal, textcolor=color.white)

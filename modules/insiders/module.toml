@@ -1,0 +1,10 @@
+# The Insiders tab: what a company's officers, directors and 10% owners
+# reported buying and selling, from their Form 4 filings with the SEC, for
+# the shell's symbol. See server/modules.py for the fields.
+title = "Insiders"
+order = 50
+tier = "premium"
+requires = ["insider_trades"]
+optional = ["quotes"]   # the stock's price, to catch a misfiled one
+scripts = ["insiders.js"]
+styles = ["insiders.css"]

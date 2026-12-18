@@ -1,0 +1,69 @@
+/* The Insiders tab. Colours from the shared tokens in web/css/app.css. */
+
+.ins-totals { display: flex; flex-wrap: wrap; gap: 12px; margin-top: 16px; }
+.ins-total {
+  flex: 1 1 220px; border: 1px solid var(--border); border-radius: 8px;
+  padding: 10px 14px; background: var(--surface-1);
+}
+.ins-total .label { font-size: 12px; color: var(--text-secondary); }
+.ins-total .value { font-size: 20px; font-weight: 600; font-variant-numeric: tabular-nums; margin-top: 2px; }
+.ins-total .detail { font-size: 12px; color: var(--text-muted); margin-top: 2px; }
+.ins-total.buy .value { color: var(--pos); }
+.ins-total.sell .value { color: var(--neg); }
+
+.ins-to-market {
+  border: none; background: none; padding: 0; margin-right: 10px; font: inherit; font-size: 13px;
+  font-weight: 400; color: var(--accent-line); cursor: pointer;
+}
+.ins-to-market:hover { text-decoration: underline; }
+.ins-wrap { margin-top: 16px; max-height: 65vh; overflow: auto; }
+.ins-table td { border-bottom: 1px solid var(--border); }
+.ins-table td.ins-left, .ins-table th.ins-left { text-align: left; }
+.ins-table td.ins-insider { max-width: 220px; overflow: hidden; text-overflow: ellipsis; }
+.ins-table td.ins-role { max-width: 200px; overflow: hidden; text-overflow: ellipsis; color: var(--text-secondary); }
+.ins-table td.ins-buy { color: var(--pos); font-weight: 600; }
+.ins-table td.ins-sell { color: var(--neg); font-weight: 600; }
+.ins-table td.ins-other { color: var(--text-secondary); }
+.ins-table td.ins-notes { color: var(--text-muted); font-size: 11px; }
+.ins-table a { color: var(--accent-line); }
+.ins-table th.ins-sortable { cursor: pointer; user-select: none; }
+.ins-table th.ins-sortable:hover { color: var(--text-primary); }
+.ins-table th.ins-asc::after { content: " B2"; font-size: 9px; }
+.ins-table th.ins-desc::after { content: " BC"; font-size: 9px; }
+.ins-table td.ins-empty { text-align: left; color: var(--text-secondary); padding: 14px 10px; white-space: normal; }
+
+/* The whole market: buys and sells side by side, one under the other when narrow. */
+.ins-symbol-only[hidden], .ins-market-only[hidden] { display: none !important; }
+.ins-market { display: flex; flex-wrap: wrap; gap: 16px; margin-top: 8px; }
+.ins-side { flex: 1 1 640px; min-width: 0; }
+.ins-side .ins-wrap { margin-top: 6px; }
+.ins-side-title { font-size: 14px; font-weight: 600; margin: 8px 0 0; }
+.ins-side-title.ins-buy { color: var(--pos); }
+.ins-side-title.ins-sell { color: var(--neg); }
+.ins-table td.ins-symbol { max-width: 200px; overflow: hidden; text-overflow: ellipsis; font-weight: 600; }
+.ins-table .ins-sub {
+  font-size: 11px; font-weight: 400; color: var(--text-muted);
+  overflow: hidden; text-overflow: ellipsis; white-space: nowrap; max-width: 200px;
+}
+
+/* The filings kept on this PC, and clearing them. */
+.ins-saved {
+  display: flex; flex-wrap: wrap; gap: 6px 12px; align-items: center; margin-top: 16px;
+  font-size: 12px; color: var(--text-secondary);
+}
+.ins-saved-actions { display: flex; gap: 6px; align-items: center; }
+.ins-saved button {
+  padding: 3px 10px; border: 1px solid var(--control-border); border-radius: 6px;
+  background: var(--control-bg); color: var(--text-primary); font-size: 12px; cursor: pointer;
+}
+.ins-saved button.ins-danger:not(:disabled) { background: var(--critical); border-color: var(--critical); color: #fff; }
+.ins-saved button:not(.ins-danger):hover:not(:disabled) { background: var(--control-hover); }
+.ins-saved button:disabled { opacity: 0.6; cursor: default; }
+.ins-table td.ins-misfiled, .ins-misfiled { color: var(--warning); cursor: help; }
+.ins-total .detail.ins-misfiled { cursor: default; }
+.ins-misfiled-list { margin-top: 10px; font-size: 12px; color: var(--text-secondary); }
+.ins-misfiled-list:empty { display: none; }
+.ins-misfiled-head { margin-bottom: 4px; }
+.ins-misfiled-row { padding: 2px 0; }
+.ins-misfiled-row .ins-symbol { font-weight: 600; color: var(--text-primary); }
+.ins-misfiled-row a { color: var(--accent-line); }

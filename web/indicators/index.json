@@ -1,0 +1,12 @@
+{
+  "_": "The indicators that ship with the app. id never changes once shipped (members' saved charts name it); version goes up when the math changes. verified: the date its values were checked against another platform's, or null until they are.",
+  "indicators": [
+    {"id": "od.sma", "file": "sma.js", "version": 1, "verified": null},
+    {"id": "od.ema", "file": "ema.js", "version": 1, "verified": null},
+    {"id": "od.vwap", "file": "vwap.js", "version": 2, "verified": null},
+    {"id": "od.avwap", "file": "avwap.js", "version": 1, "verified": null},
+    {"id": "od.bollinger", "file": "bollinger.js", "version": 1, "verified": null},
+    {"id": "od.rsi", "file": "rsi.js", "version": 1, "verified": null},
+    {"id": "od.macd", "file": "macd.js", "version": 1, "verified": null}
+  ]
+}

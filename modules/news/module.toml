@@ -1,0 +1,11 @@
+# The News tab: the shell's symbol's headlines and its earnings, the
+# market's headlines, every company's earnings reports to come and the
+# economic reports and Fed meetings. See
+# server/modules.py for the fields.
+title = "News"
+order = 60
+tier = "premium"
+requires = ["news"]
+optional = ["earnings_calendar", "company_profiles", "economic_calendar"]
+scripts = ["news.js"]
+styles = ["news.css"]

@@ -1,0 +1,16 @@
+# The synthetic member as a systemd user service (Linux test bed). Install:
+#   cp opendashboard-walker.service ~/.config/systemd/user/
+#   systemctl --user daemon-reload && systemctl --user enable --now opendashboard-walker
+# Runs at boot without a login when lingering is on (loginctl enable-linger).
+[Unit]
+Description=Open Dashboard synthetic member (read-only walker)
+After=network-online.target
+
+[Service]
+ExecStart=/usr/bin/python3 %h/.local/opt/OpenDashboard-walker/walker.py run
+Restart=always
+RestartSec=60
+Nice=10
+
+[Install]
+WantedBy=default.target

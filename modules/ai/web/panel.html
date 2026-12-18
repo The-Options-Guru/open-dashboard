@@ -1,0 +1,80 @@
+<!-- The AI tab (ai.js): ask the user's own AI model about the data on
+     screen. Replies explain; they never advise (core/ai.py). -->
+<h2 class="section-title">
+  <span id="aiTitle">Ask about the data</span>
+  <!-- The model asked first (ai.js): the connection's, then the provider's
+       free and paid ones. The connection's others stay as backups behind
+       it. A paid pick's price shows beside it. -->
+  <span class="ai-model">
+    <label for="aiModelPick" id="aiModel" class="hint">Model</label>
+    <select id="aiModelPick" title="Asked first. If it fails before answering, the connection's other models are asked in turn."></select>
+    <span class="hint ai-model-price" id="aiModelPrice"></span>
+  </span>
+</h2>
+
+<div class="ai-log" id="aiLog" aria-live="polite">
+  <p class="ai-empty" id="aiEmpty">
+    Ask about the selected symbol's GEX levels, open interest, headlines,
+    earnings or what a number means, or try a question below. Answers
+    explain the data; they don't say what to trade.
+  </p>
+</div>
+
+<!-- Starter questions (ai.js): {symbol} is the selection's; data-needs are
+     the parts ticked before it goes. -->
+<div class="ai-starters" id="aiStarters">
+  <span class="ai-starters-label">Try:</span>
+  <button type="button" class="ai-starter" data-needs="news"
+          data-ask="Summarize this week's headlines for {symbol}. Which themes come up more than once?">Headlines this week</button>
+  <button type="button" class="ai-starter" data-needs="news,earnings"
+          data-ask="What's scheduled soon for {symbol}, such as its next earnings report or events mentioned in the headlines, and when?">What's coming up</button>
+  <button type="button" class="ai-starter" data-needs="news,flow,gex"
+          data-ask="Do the headlines line up with today's options flow and GEX for {symbol}, or is the options activity happening without news?">News vs. options activity</button>
+  <button type="button" class="ai-starter" data-needs="earnings"
+          data-ask="How has {symbol} reported against the EPS estimates over the last few quarters, and when is the next report?">Earnings record</button>
+  <button type="button" class="ai-starter" data-needs="news"
+          data-ask="Is the tone of {symbol}'s recent coverage mostly positive, negative or mixed? Quote the headlines that show it.">Tone of coverage</button>
+  <button type="button" class="ai-starter" data-needs="economic"
+          data-ask="Which economic reports and Fed events are on the calendar this week and next, and how did the ones already out compare with the release before? Which could matter most for {symbol}?">Economic calendar</button>
+  <button type="button" class="ai-starter" data-needs="odds"
+          data-ask="What are the prediction markets pricing for the Fed's next decision, the coming economic reports and the other events they list, and what moved most this week? What could that mean for {symbol}?">What the odds say</button>
+</div>
+
+<form class="ai-ask" id="aiForm">
+  <textarea id="aiInput" rows="2" maxlength="4000"
+            placeholder="e.g. Why is the call wall where it is? (Enter to send, Shift+Enter for a new line)"></textarea>
+  <div class="ai-buttons">
+    <button type="submit" class="od-button od-primary" id="aiSend">Send</button>
+    <button type="button" class="od-button" id="aiNew">New chat</button>
+  </div>
+</form>
+
+<div class="ai-data">
+  <!-- A tick box for each part the tabs offer (ai.js, from /api/m/ai/parts):
+       a tab's own api.py says what it can send (make_ai_parts). -->
+  <div class="ai-include" id="aiInclude">
+    <span>Send with my questions, for this selection:</span>
+  </div>
+  <!-- How much of each ticked part goes (core/ai.py STANDARD and FULL);
+       kept in the page's storage. -->
+  <div class="ai-detail">
+    <span id="aiDetailLabel">Detail:</span>
+    <span class="ai-switch" role="radiogroup" aria-labelledby="aiDetailLabel" id="aiDetail">
+      <label title="The 15 strikes nearest spot, the busiest flow, the latest 30 headlines: a few thousand tokens, fine for any model.">
+        <input type="radio" name="aiDetail" value="standard" checked><span>Standard</span></label>
+      <label title="Every strike with open interest or volume, the session's flow in 30-minute blocks, up to 100 headlines with their summaries, more insider trades and quarters: tens of thousands of tokens, for models with a long context (cloud models). Uses more of a plan's limits, and costs more on a paid model.">
+        <input type="radio" name="aiDetail" value="full"><span>Full</span></label>
+    </span>
+    <span class="hint" id="aiTokens"></span>
+  </div>
+  <details id="aiSent">
+    <summary id="aiSentSummary">What is sent</summary>
+    <p class="ai-sent-note" id="aiSentNote"></p>
+    <pre class="ai-context" id="aiContext"></pre>
+  </details>
+</div>
+
+<p class="chart-note">
+  Goes to your AI provider through your own account, nowhere else; never your keys or settings.
+  Analysis, not advice. <button type="button" class="help-q" data-help="help-ai-tab-what-is-sent" title="How this works (Help)" aria-label="Help">?</button>
+</p>

@@ -1,0 +1,33 @@
+<!-- The Odds tab (odds.js): prediction-market odds on events that move
+     markets, one category at a time. -->
+<h2 class="section-title">
+  <span><span id="oddsTitle">Event odds</span> <button type="button" class="help-q" data-help="help-odds" title="How this works (Help)" aria-label="Help">?</button></span>
+  <span class="hint" id="oddsWhen"></span>
+</h2>
+<div class="filter-row">
+  <div class="field">
+    <label for="oddsCategory">Events</label>
+    <select id="oddsCategory">
+      <option value="fed-rates" selected>Fed and rates</option>
+    </select>
+  </div>
+  <div class="field">
+    <label for="oddsDays">Charts over</label>
+    <select id="oddsDays">
+      <option value="1">Last day</option>
+      <option value="7" selected>7 days</option>
+      <option value="30">30 days</option>
+    </select>
+  </div>
+  <div class="field">
+    <label for="oddsFilter">Find</label>
+    <input type="search" id="oddsFilter" placeholder="Word, e.g. CPI" autocomplete="off">
+  </div>
+  <div class="spacer"></div>
+  <div class="load-status" id="oddsStatus"></div>
+</div>
+<div class="odds-list" id="oddsItems"></div>
+<p class="chart-note">
+  Odds are what traders on the prediction market are paying, read from it as they are; the app
+  doesn't forecast. Information only, not advice.
+</p>

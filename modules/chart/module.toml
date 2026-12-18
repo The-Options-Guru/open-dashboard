@@ -1,0 +1,11 @@
+# The Chart tab: the selected symbol's price at any timeframe, with the
+# member's indicators. Drawn with the shared chart (web/js/chart.js), whose
+# bars and settings routes are the app's (server/charts.py), so the GEX
+# tab's price chart shares them. See server/modules.py for the fields.
+title = "Chart"
+order = 15
+tier = "premium"
+requires = ["bars"]
+optional = ["llm"]   # the indicator editor's "Ask the AI" (server/charts.py)
+scripts = ["charttab.js"]
+styles = ["chart.css"]

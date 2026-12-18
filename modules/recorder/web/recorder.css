@@ -1,0 +1,112 @@
+/* The Recorder tab. Colours from the shared tokens in web/css/app.css. */
+
+.rec-status { display: flex; align-items: baseline; gap: 12px; flex-wrap: wrap; padding: 14px 16px; }
+.rec-state { font-size: 15px; font-weight: 600; }
+.rec-state::before {
+  content: ""; display: inline-block; width: 9px; height: 9px; border-radius: 50%;
+  margin-right: 8px; background: var(--text-muted); vertical-align: 1px;
+}
+.rec-state.on::before { background: var(--good); }
+.rec-state.wait::before { background: var(--accent-line); }
+.rec-state.warn::before { background: var(--warning); }
+.rec-state.bad::before { background: var(--critical); }
+.rec-detail { font-size: 13px; color: var(--text-secondary); }
+.rec-status[hidden] { display: none; }   /* display: flex would show it */
+.rec-label { font-size: 13px; font-weight: 600; color: var(--text-secondary); min-width: 56px; }
+
+/* app.css styles every table as the GEX tab's numeric one (right-aligned,
+   720px minimum); this one is a short list. */
+.rec-table { width: 100%; min-width: 0; border-collapse: collapse; font-size: 13px; }
+.rec-table th { text-align: left; font-weight: 600; color: var(--text-secondary); padding: 6px 8px; border-bottom: 1px solid var(--border); position: static; }
+.rec-table td { text-align: left; padding: 6px 8px; border-bottom: 1px solid var(--border); }
+.rec-table th:nth-child(-n+2), .rec-table td:nth-child(-n+2) { width: 25%; }
+.rec-table td:last-child { width: 1%; text-align: right; }
+.rec-table td:first-child { font-weight: 600; }
+.rec-table input[type="checkbox"] { width: 14px; height: 14px; accent-color: var(--pos); }
+.rec-table .rec-remove { color: var(--text-muted); }
+.rec-table .rec-remove:hover, .rec-table .rec-remove:focus-visible { color: var(--neg); }
+.rec-add { margin: 12px 0 0; }
+.rec-add input { width: 90px; text-transform: uppercase; }
+.rec-presets { display: flex; gap: 6px; align-self: flex-end; }
+.rec-add input[type="time"] { width: 110px; text-transform: none; }
+
+.rec-button {
+  font: inherit; font-size: 13px; padding: 4px 12px; cursor: pointer;
+  color: var(--text-primary); background: var(--control-bg);
+  border: 1px solid var(--control-border); border-radius: 6px;
+}
+.rec-button:not(.rec-primary):not(.sto-danger):hover:not(:disabled) { background: var(--control-hover); }
+.rec-button:disabled { opacity: 0.45; cursor: default; }
+.rec-primary:not(:disabled) { background: var(--accent-line); border-color: var(--accent-line); color: #fff; }
+.rec-table .rec-button { padding: 0 8px; border: none; background: none; font-size: 16px; line-height: 1; }
+.rec-link { font: inherit; padding: 0; border: none; background: none; color: var(--accent-line); cursor: pointer; text-decoration: underline; }
+.rec-message { margin: 8px 0 0; font-size: 13px; color: var(--text-secondary); min-height: 1em; }
+.rec-message.error { color: var(--critical); }
+
+.rec-log {
+  margin: 0; padding: 12px; max-height: 420px; overflow: auto;
+  font: 11px/1.5 ui-monospace, SFMono-Regular, Consolas, monospace;
+  color: var(--text-secondary); white-space: pre-wrap; word-break: break-word;
+}
+
+/* Testing: record every source, and compare them (compare.js). */
+.cmp-switches { display: grid; gap: 10px; padding: 14px 16px; }
+.cmp-switch { display: flex; gap: 10px; align-items: flex-start; font-size: 13px; line-height: 1.5; cursor: pointer; }
+.cmp-switch input[type="checkbox"] { width: 15px; height: 15px; margin-top: 2px; flex: none; accent-color: var(--accent-line); }
+.cmp-switch select {
+  font: inherit; color: inherit; background: var(--control-bg);
+  border: 1px solid var(--control-border); border-radius: 6px; padding: 1px 4px;
+}
+.cmp-hint { color: var(--text-secondary); }
+.cmp-jobs { display: grid; gap: 4px; margin: -4px 0 4px 25px; font-size: 12px; }
+.cmp-jobs:empty { display: none; }
+.cmp-job { display: flex; gap: 10px; flex-wrap: wrap; align-items: baseline; }
+.cmp-state { font-weight: 600; }
+.cmp-state.recording, .cmp-state.capturing { color: var(--good); }
+.cmp-state.restarting, .cmp-state.blocked { color: var(--warning); }
+.cmp-detail { color: var(--text-secondary); }
+.cmp-error { color: var(--critical); font-size: 12px; }
+.cmp-switches .chart-note { margin: 4px 0 0; }
+
+.cmp-controls { margin: 0 0 12px; align-items: flex-end; }
+.cmp-follow { display: flex; gap: 6px; align-items: center; font-size: 13px; color: var(--text-secondary); }
+.cmp-scroll { overflow-x: auto; max-height: 560px; overflow-y: auto; margin-top: 12px; }
+/* app.css styles every table as the GEX tab's (720px minimum); these size to their columns. */
+.cmp-table { min-width: 0; border-collapse: collapse; font-size: 12px; font-variant-numeric: tabular-nums; }
+.cmp-table th, .cmp-table td { padding: 4px 8px; border-bottom: 1px solid var(--border); text-align: right; white-space: nowrap; }
+.cmp-table th { color: var(--text-secondary); font-weight: 600; position: sticky; top: 0; background: var(--surface-1); }
+.cmp-table th.cmp-group { text-align: center; }
+.cmp-table td.cmp-strike { font-weight: 600; text-align: left; }
+.cmp-table tr.cmp-atm td { background: color-mix(in srgb, var(--accent-line) 10%, transparent); }
+.cmp-table td.cmp-diff { background: color-mix(in srgb, var(--warning) 28%, transparent); color: var(--text-primary); font-weight: 600; }
+.cmp-table td.cmp-missing { color: var(--text-muted); }
+.cmp-quotes td:first-child, .cmp-quotes th:first-child { text-align: left; font-weight: 600; }
+.cmp-quotes td.cmp-error { text-align: left; white-space: normal; }
+
+/* Stored tape (storage.js). */
+.sto-keep { margin: 0 0 12px; }
+.sto-keep select {
+  font: inherit; font-size: 13px; color: inherit; background: var(--control-bg);
+  border: 1px solid var(--control-border); border-radius: 6px; padding: 3px 6px;
+}
+.sto-table td:last-child { width: auto; }
+.sto-actions .rec-button, .sto-actions select { flex: none; }
+.sto-table td:nth-child(2) { font-variant-numeric: tabular-nums; }
+.sto-actions { display: flex; gap: 6px; align-items: center; justify-content: flex-end; }
+.sto-actions select {
+  font: inherit; font-size: 13px; color: inherit; background: var(--control-bg);
+  border: 1px solid var(--control-border); border-radius: 6px; padding: 3px 6px;
+}
+.sto-table .rec-button { padding: 4px 12px; border: 1px solid var(--control-border); background: var(--control-bg); font-size: 13px; }
+.sto-table .sto-danger:not(:disabled) { background: var(--critical); border-color: var(--critical); color: #fff; }
+.sto-busy { color: var(--text-secondary); font-size: 12px; text-align: right; }
+.sto-table td.sto-empty { text-align: left; font-weight: normal; color: var(--text-secondary); }
+.rec-table td.rec-empty { font-weight: normal; color: var(--text-secondary); text-align: left; }
+.gw-table td:nth-child(3) { font-weight: normal; color: var(--text-secondary); }
+.gw-table td.gw-error { color: var(--critical); }
+.rec-table td.rec-waiting { color: var(--text-muted); }
+.rec-limit { margin: 8px 0 0; font-size: 12px; color: var(--text-secondary); }
+
+/* What the recorder does, in one line under the tab's title. */
+.rec-about { margin: -2px 0 10px; font-size: 13px; color: var(--text-secondary); }
+.rec-remote { margin: 0 0 10px; padding: 8px 12px; font-size: 13px; }

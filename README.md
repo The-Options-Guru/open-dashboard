@@ -1,0 +1,227 @@
+# Open Dashboard
+
+A local options dashboard: gamma exposure, levels, heatmaps,
+aggressor flow, an option chain and an AI assistant that explains them. A
+trading platform without the trading.
+
+It runs on your machine and uses your own accounts. Data goes only to the
+services you connect: your data provider, and your AI provider if you use the
+AI tab. Nothing about your data, keys or use comes to us. The only calls
+to us are signing in with Discord to unlock Premium, which checks your role
+and stores nothing, and the **Chat** tab, which passes the messages you
+choose to send on to our Discord server.
+
+> Open Dashboard is a hobby project, provided as is. It gives no financial
+> advice and never places trades. See the [terms](LICENSE.md).
+
+## Getting started
+
+**Windows app.** Run `OpenDashboard-<version>-setup.exe`. It installs for
+your Windows user only (no administrator needed) and adds a Start menu
+shortcut. The installer isn't code-signed yet, so Windows SmartScreen may
+warn: choose *More info*, then *Run anyway*. Installing a newer version over
+an older one keeps your connections, keys and data.
+
+**From source** (development only; the source isn't distributed). Needs
+Python 3.11+. A source copy runs as Premium; set `preview = "free"` under
+`[license]` in settings.toml to see what a free user sees.
+
+    pip install --no-deps -r requirements-lock.txt
+    python -m server
+
+Either way the dashboard opens in its own window; closing it stops the app.
+Agree to the terms, then add your accounts on the **Connections** tab. It's
+also at http://127.0.0.1:8787/ in your browser while it runs, and with
+`window = false` under `[server]` in settings.toml it uses the browser instead.
+
+## Free and Premium
+
+The **GEX**, **Chain**, **Flow** and **Recorder** tabs are free for anyone.
+**AI**, **Insiders** and every new tab are Premium, a benefit of membership
+in our Discord community. On a locked tab, choose *Sign in with Discord*: the
+license service checks your member role and unlocks this PC. About once a
+week the app rechecks the role in the background, and from 2027-01-01
+Premium lasts only while the membership does (within about two weeks of it
+ending). The About tab shows which you have and can sign out. How it works:
+`server/license.py` and `license-service/`.
+
+## Your keys
+
+Add each account on the **Connections** tab: pick the provider, enter your
+key, **Test**, **Save**. That's the normal way, for everyone.
+
+- Keys go into Windows Credential Manager (or your OS's own key store),
+  encrypted under your login, never into a file. The page never shows a key
+  again; it only says whether one is set.
+- Removing a connection removes its key. Uninstalling the Windows app asks
+  whether to remove your keys and data too.
+- The app uses one list of connections at a time: the Connections tab's,
+  once you've saved there.
+
+For developers and testing, connections can also be written into
+`config/settings.toml` (see `config/settings.example.toml`), or keys set in
+environment variables (`TRADIER_TOKEN`, `OPENROUTER_API_KEY`, ...), which win
+over the file. Keys in that file are plain text. It is read only until you
+first save on the Connections tab, which copies its connections and keys into
+the key store and leaves the file untouched: delete the keys from it
+yourself afterwards.
+
+Each tab's price chart takes its bars from the connection set for bars;
+for a symbol that one can't chart (Tradier has no futures), from another
+connection that has bars, such as tastytrade.
+
+**TOS RTD** needs no key. It reads quotes and option chains from
+thinkorswim running on the same Windows PC, through the RTD server
+thinkorswim installs for Excel, so thinkorswim must be open and logged in.
+Its license is for non-professional use. It provides no 5-minute bars and
+no time & sales for the recorder, so pair it with another connection for
+those. The first time a chain is opened takes a few seconds while
+thinkorswim is asked which strikes exist; after that it is live. It
+watches the 100 listed strikes nearest the price per expiration (a setting
+on the Connections tab), and only their bid, ask, last, volume and open
+interest: the IV the Chain tab shows is solved from the bid and ask. It also
+reads futures (type `/ES`, `/NQ`, `/CL`, `/ZB`, ...) and the options on the
+equity-index futures: `/ES`, `/NQ`, `/RTY`, `/MES`, `/MNQ`, for GEX and the
+chain, priced off the future at its own multiplier (50 per point for `/ES`).
+As with SPX and SPXW, root `ESW` (`NQW`, ...) is the afternoon-settled
+weeklies and month-ends, `ES` (`NQ`, ...) the morning-settled quarterlies.
+A future's day runs 18:00 to 17:00 ET, so from Sunday evening the GEX tab
+shows Monday's session and Monday's options as 0DTE, and refreshes while
+futures trade.
+
+**IBKR** needs no key either. It reads quotes, option chains and bars from
+IB Gateway (or Trader Workstation) open and logged in on the same PC, through
+the TWS API, so you log in to IBKR there, never in this app. In IB Gateway's
+API settings keep "Read-Only API" ticked and 127.0.0.1 a trusted IP (in TWS,
+also tick "Enable ActiveX and Socket Clients"), and on the Connections tab
+pick its port: IB Gateway 4001 live, 4002 paper; TWS 7496 live, 7497 paper.
+Turning on IB Gateway's auto restart means logging in once a week rather
+than every day. Prices come from your own IBKR market data subscriptions
+(OPRA for US options, the CBOE index data for SPX); without them they are 15
+minutes late, or missing. IBKR streams only about 100 contracts at once, so
+chains are read in batches (the strikes and lines settings): a big view such
+as GEX on "All" refreshes more slowly than with other sources. It also reads
+futures and the options on `/ES`, `/NQ`, `/RTY`, `/MES` and `/MNQ`. Its time &
+sales for the recorder is partial: the recorder holds its contracts' lines all
+day, so it records only the strikes nearest the money (80 lines, the default,
+is about 39 strikes on one chain), and while it records GEX reads chains in
+smaller batches. You split your lines between the two on the Connections tab
+(0 time & sales lines turns it off), and another connection with time & sales
+is used first unless you pick IBKR for it. The recorder connects to IB Gateway
+with the next two client IDs. Not yet tried against a real IB Gateway.
+
+**Yahoo Finance** needs no account or key, for when you have no brokerage
+connection yet. It is off until you add it on the Connections tab. It is
+unofficial: Yahoo has no API, its terms are for personal use, and it can
+stop working whenever Yahoo changes its site. Quotes, option chains and
+5-minute bars are delayed (options about 15 minutes) and come without
+greeks, so IV and gamma are solved from the bid and ask. No futures, and no
+time & sales for the recorder.
+
+## The AI tab
+
+Ask about the data on screen and get an explanation, through your own AI
+provider account. Five providers: [OpenRouter](https://openrouter.ai),
+one key for many models; add it on the Connections tab and choose a model
+(the default, `nvidia/nemotron-3.5-super-vl:free`, costs nothing; if a free
+model is busy, pick another on the Connections tab).
+[Google AI Studio](https://aistudio.google.com): Google's Gemini models with
+your AI Studio key (free with limits, or billed).
+[Anthropic](https://console.anthropic.com) (Claude) or
+[OpenAI](https://platform.openai.com) (the GPT models behind ChatGPT), each
+with your own API key, billed by the token. Or
+[Ollama](https://ollama.com): models running on your own computer, with no
+key and nothing leaving it, or Ollama's cloud models through the same app
+(signed in) or an Ollama API key.
+
+- It explains; it never advises. One set of instructions, the same for
+  every question, keeps the model to explaining the data and declining any
+  question about what to buy, sell or size. Every reply is marked
+  "Analysis, not advice".
+- You see what is sent. Tick boxes choose what goes with your questions,
+  for the symbol and expiration selected: the **GEX** tab's levels and
+  strikes, the **Flow** tab's recorded buying and selling and largest
+  orders, the **Chain** tab's prices and open interest. The *What is sent*
+  box shows the exact text first.
+- Only market data goes. Never your keys, settings, files or anything else
+  from your computer. The model has no tools: it can't fetch, change or
+  trade anything.
+- Whether your data provider's terms let you pass its data to an AI service
+  is yours to check (see the terms). Free models' providers may keep
+  what is sent to them. Nothing is saved in the app; a reload starts a new
+  chat.
+
+## Settings (optional)
+
+Most people never need a settings file. The few things with no screen in
+the app (the port, recording hours, the starting symbol, the risk-free rate
+used in the GEX math) go in `settings.toml`: from source
+`config/settings.toml`, installed `%LOCALAPPDATA%\OpenDashboard\config\settings.toml`.
+Start from `config/settings.example.toml`, which explains each one. The
+About tab shows where your settings, connections and data are. Run from
+source, your settings and data stay in this folder (`config/`, `data/`,
+`recorder/data/`); set `OPEN_DASHBOARD_HOME` to keep them somewhere else
+(`core/paths.py`).
+
+## Recording the tape (optional)
+
+The Flow tab's aggressor-flow chart and large orders come from a recorder that
+streams every 0DTE print with the bid/ask at that moment. The dashboard runs it
+for you: while the dashboard is open it records every weekday 09:20-16:05 ET,
+from the connection that provides `trade_stream`, for the symbols you add on
+the **Recorder** tab (nothing until you do). That tab shows what it's doing,
+lets you change the symbols, and keeps the stored tape in check. See
+`recorder/README.md`, including recording on a second machine.
+
+Everything stored is labelled with the connection it came from, so two data
+accounts recording the same symbols are kept apart and can be compared; the
+Flow tab offers a Source choice when there is more than one.
+
+## Building the Windows app
+
+    python packaging/build.py --installer
+
+Builds `build/dist/OpenDashboard/OpenDashboard.exe`, which runs without
+Python, in a venv of its own, checks it from an empty user folder, and
+makes `build/installer/OpenDashboard-<version>-setup.exe` (needs Inno Setup
+6: `winget install JRSoftware.InnoSetup`). Run it with the Python the app
+should ship with (3.11). Installed, the app keeps your settings and data in
+`%LOCALAPPDATA%\OpenDashboard` instead of this folder; uninstalling asks
+whether to remove them and your keys too. The version is in
+`core/version.py`.
+
+## Status
+
+- Working: GEX by strike, levels (gamma flip, call/put walls), price chart,
+  term-structure heatmap, IV skew, volume flow, session trend, aggressor flow
+  and large orders (with the recorder running), an option chain table, the AI
+  tab. Connectors: Tradier (everything), tastytrade (quotes, option chains,
+  options time & sales, 5-minute bars including futures), TOS RTD (quotes and option chains from thinkorswim
+  running on your PC, no keys), Schwab (quotes, option chains including
+  options on /ES, /NQ, /RTY, /MES and /MNQ, 5-minute bars including
+  futures; log in from the
+  Connections tab once a week), IBKR (quotes, option chains, bars and
+  near-the-money time & sales from IB Gateway running on your PC, no keys;
+  not yet tried against a real IB Gateway), Yahoo Finance (delayed, no key, opt-in),
+  OpenRouter, Google AI Studio, Anthropic, OpenAI and Ollama (AI models).
+- Not yet: more connectors, DEX/vanna/charm, the scanner.
+
+## Layout
+
+    core/        the math (GEX, levels, ...), vendor-neutral
+    connectors/  one file per data vendor; base.py defines the capabilities they provide
+    modules/     one folder per tab (module.toml, optional api.py, web/); see docs/writing-a-module.md
+    server/      local web server: the shell, the modules and the /api/* routes they call
+    recorder/    optional time & sales recorder, from any connection with a trade stream
+    tests/       python -m unittest discover -s tests -t .
+    web/         the shell: header and tab bar (plain HTML/CSS/JS, no build step)
+    config/      settings.example.toml -> copy to settings.toml (optional)
+    packaging/   the Windows build: build.py, the PyInstaller spec, the exe's entry point, the installer script
+    docs/        writing-a-connector.md, writing-a-module.md; tape-notes.md (why the recorder works the way it does)
+
+## License
+
+Open source under the GNU General Public License v3.0 ([LICENSE](LICENSE)). Using the app
+is also under the [terms](LICENSE.md), agreed to on first run.
+The open-source components bundled in the app are listed in
+`THIRD-PARTY-NOTICES.txt` (built by `packaging/notices.py`).

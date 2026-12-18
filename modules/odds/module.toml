@@ -1,0 +1,9 @@
+# The Odds tab: prediction-market odds on events that move markets (the
+# Fed's next decision, inflation and jobs reports, yields, oil), from an
+# event_odds connection (Polymarket). See server/modules.py for the fields.
+title = "Odds"
+order = 65
+tier = "premium"
+requires = ["event_odds"]
+scripts = ["odds.js"]
+styles = ["odds.css"]

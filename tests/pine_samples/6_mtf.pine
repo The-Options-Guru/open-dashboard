@@ -1,0 +1,8 @@
+//@version=5
+indicator("Daily EMA on intraday sample", overlay=true)
+len = input.int(20, "EMA length")
+dailyEma = request.security(syminfo.tickerid, "D", ta.ema(close, len))
+localEma = ta.ema(close, len)
+plot(dailyEma, "Daily EMA", color.purple, 2)
+plot(localEma, "Chart EMA", color.yellow)
+bgcolor(close > dailyEma ? color.new(color.green, 92) : color.new(color.red, 92))

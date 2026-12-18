@@ -1,0 +1,40 @@
+/* The Map tab. Colours from the shared tokens in web/css/app.css. */
+
+.filter-row input#mapFind { width: 150px; }
+.map-box { position: relative; margin-top: 12px; }
+.map-box svg { display: block; width: 100%; height: auto; }
+.map-empty { color: var(--text-secondary); padding: 14px 10px; }
+
+.map-sector-ring { fill: none; stroke: var(--grid); stroke-width: 1; }
+.map-sector-name {
+  fill: var(--text-secondary); font-size: 13px; font-weight: 600; text-anchor: middle; pointer-events: none;
+  paint-order: stroke; stroke: var(--page); stroke-width: 4px; stroke-linejoin: round;
+}
+.map-sector-name .map-up { fill: var(--bull); }
+.map-sector-name .map-down { fill: var(--bear); }
+.map-sector-name .map-flat { fill: var(--text-muted); }
+
+.map-bubble { stroke: var(--page); stroke-width: 0.6; cursor: pointer; }
+.map-bubble:hover, .map-bubble.map-hit { stroke: var(--text-primary); stroke-width: 1.6; }
+.map-dim { opacity: 0.18; }
+.map-label {
+  fill: var(--text-primary); text-anchor: middle; pointer-events: none; font-weight: 600;
+  paint-order: stroke; stroke: var(--page); stroke-opacity: 0.55; stroke-linejoin: round;
+}
+.map-label .map-pct { font-weight: 400; }
+
+.map-legend { display: flex; align-items: center; gap: 6px; font-size: 11px; color: var(--text-muted); align-self: flex-end; padding-bottom: 6px; }
+.map-legend .map-swatches { display: flex; }
+.map-legend .map-swatches i { display: block; width: 18px; height: 10px; }
+.map-legend .map-swatches i:first-child { border-radius: 3px 0 0 3px; }
+.map-legend .map-swatches i:last-child { border-radius: 0 3px 3px 0; }
+
+.map-tip {
+  position: absolute; z-index: 5; pointer-events: none; max-width: 260px;
+  background: var(--surface-1); border: 1px solid var(--border); border-radius: 6px;
+  box-shadow: 0 4px 14px rgba(0, 0, 0, 0.18); padding: 7px 10px; font-size: 12px; line-height: 1.45;
+  color: var(--text-secondary); font-variant-numeric: tabular-nums;
+}
+.map-tip b { color: var(--text-primary); font-size: 13px; }
+.map-tip .map-up { color: var(--bull); }
+.map-tip .map-down { color: var(--bear); }

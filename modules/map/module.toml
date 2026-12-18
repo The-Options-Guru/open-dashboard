@@ -1,0 +1,9 @@
+# The Map tab: every company of the S&P 500 as a bubble inside its sector,
+# sized by market value and coloured by the day's change, from a
+# quote_board connection. See server/modules.py for the fields.
+title = "Map"
+order = 55
+tier = "premium"
+requires = ["quote_board"]
+scripts = ["map.js"]
+styles = ["map.css"]

@@ -1,0 +1,19 @@
+/* The Chain tab. Colours from the shared tokens in web/css/app.css. */
+
+.chain-wrap { margin-top: 0; max-height: 70vh; overflow: auto; }
+.chain-table th, .chain-table td { padding: 4px 8px; }
+.chain-table th:first-child, .chain-table td:first-child { text-align: right; }
+.chain-table .chain-sides th { text-align: center; color: var(--text-primary); border-bottom: none; }
+.chain-table thead tr:nth-child(2) th { top: 25px; }
+.chain-table td { border-bottom: 1px solid var(--border); }
+.chain-table .chain-strike {
+  text-align: center; font-weight: 600; color: var(--text-primary);
+  background: var(--page); border-left: 1px solid var(--border); border-right: 1px solid var(--border);
+}
+.chain-table thead .chain-strike { background: var(--surface-1); }
+.chain-table td.chain-itm { background: var(--diverge-mid); }
+.chain-table td.chain-up { color: var(--bull); }
+.chain-table td.chain-down { color: var(--bear); }
+/* Spot falls between this strike and the one above it. */
+.chain-table tr.chain-spot td { border-top: 2px solid var(--accent-line); }
+.chain-table td.chain-empty { text-align: left; color: var(--text-secondary); padding: 14px 10px; }

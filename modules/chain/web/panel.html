@@ -1,0 +1,33 @@
+<!-- The Chain tab (chain.js): the option chain for the shell's selection,
+     calls left and puts right of the strike. -->
+<h2 class="section-title">
+  <span><span id="chainTitle">Option chain</span> <button type="button" class="help-q" data-help="help-chain" title="How this works (Help)" aria-label="Help">?</button></span>
+  <span class="hint" id="chainWhen"></span>
+</h2>
+<div class="filter-row">
+  <div class="field">
+    <label for="chainStrikes">Strikes</label>
+    <select id="chainStrikes">
+      <option value="10">10 around spot</option>
+      <option value="20" selected>20 around spot</option>
+      <option value="40">40 around spot</option>
+      <option value="0">All</option>
+    </select>
+  </div>
+  <div class="spacer"></div>
+  <div class="load-status" id="chainStatus"></div>
+</div>
+<div class="table-wrap chain-wrap">
+  <table class="chain-table">
+    <thead>
+      <tr class="chain-sides"><th colspan="7">Calls</th><th></th><th colspan="7">Puts</th></tr>
+      <tr>
+        <th>Bid</th><th>Ask</th><th>Last</th><th>Volume</th><th>OI</th><th>OI chg</th><th>IV</th>
+        <th class="chain-strike">Strike</th>
+        <th>Bid</th><th>Ask</th><th>Last</th><th>Volume</th><th>OI</th><th>OI chg</th><th>IV</th>
+      </tr>
+    </thead>
+    <tbody id="chainRows"></tbody>
+  </table>
+</div>
+<p class="chart-note">Shaded cells are in the money. <span id="chainOiNote"></span></p>

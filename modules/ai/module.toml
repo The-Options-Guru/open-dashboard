@@ -1,0 +1,13 @@
+# The AI tab: ask the user's own AI model about the data on screen. It
+# explains; it never advises (core/ai/prompt.py has the one system prompt).
+title = "AI"
+order = 40
+tier = "premium"
+requires = ["llm"]
+# GEX snapshot, chain, insider filings, headlines, earnings, the economic
+# calendar and event odds sent as context; the tape needs none
+optional = ["option_chains", "quotes", "insider_trades", "news", "earnings_calendar", "economic_calendar", "event_odds"]
+# common.js first: the other two read window.ODAi. ask.js is the ask box on
+# the other tabs, for the parts their tabs say can be asked about there.
+scripts = ["common.js", "ai.js", "ask.js"]
+styles = ["ai.css", "ask.css"]

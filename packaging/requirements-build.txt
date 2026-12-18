@@ -1,0 +1,2 @@
+# What packaging/build.py adds to requirements-lock.txt to build the app.
+pyinstaller==6.22.3

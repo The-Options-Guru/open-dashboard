@@ -1,0 +1,794 @@
+/* Dashboard styles. Split out of index.html 2026-09-11; served as a static
+   file, no build step. */
+
+:root { color-scheme: light dark; }
+
+* { box-sizing: border-box; }
+
+body {
+  margin: 0;
+  font-family: system-ui, -apple-system, "Segoe UI", sans-serif;
+  background: var(--page);
+  color: var(--text-primary);
+}
+
+.viz-root {
+  --page:            #f9f9f7;
+  --surface-1:       #fcfcfb;
+  --text-primary:    #0b0b0b;
+  --text-secondary:  #52514e;
+  --text-muted:      #898781;
+  --grid:            #e1e0d9;
+  --axis:            #c3c2b7;
+  --border:          rgba(11,11,11,0.10);
+  --pos:             #2a78d6;
+  --neg:             #e34948;
+  --accent-line:     #4a3aa7;
+  --computed-line:   #1baf7a;
+  --good:            #0ca30c;
+  --warning:         #fab219;
+  --serious:         #ec835a;
+  --critical:        #d03b3b;
+  --diverge-mid:     #f0efec;
+  /* Buttons, selects and inputs: their own fill and a firmer border, so a
+     control reads as one against the page and the cards. */
+  --control-bg:      #ffffff;
+  --control-border:  rgba(11,11,11,0.24);
+  --control-hover:   #efeeea;
+  /* Volume-flow "All contracts" pole. Its own hue on purpose: that view is
+     calls + puts, so painting it --pos made a two-sided total read as
+     call-side flow, and made the default view indistinguishable from the
+     Calls view. Violet because it is the blend of the two side hues. */
+  --flow-all:        #a5399c;
+  /* Aggressor-flow direction (modules/gex/web/flow.js): bullish = calls bought or puts
+     sold, bearish = calls sold or puts bought. Deliberately NOT --good and
+     --neg: a pure green against a red is ΔE 2.5 under deuteranopia (measured
+     with the dataviz validator), i.e. the same colour to ~1 in 12 men. This
+     teal-green / orange-red pair clears ΔE 12.4 deutan in both themes and
+     still reads as green vs red. Same values in dark mode, which they pass
+     against #1a1a19 as well. */
+  --bull:            #009e84;
+  --bear:            #e4572e;
+}
+@media (prefers-color-scheme: dark) {
+  .viz-root {
+    --page:            #0d0d0d;
+    --surface-1:       #1a1a19;
+    --text-primary:    #ffffff;
+    --text-secondary:  #c3c2b7;
+    --text-muted:      #898781;
+    --grid:            #2c2c2a;
+    --axis:            #383835;
+    --border:          rgba(255,255,255,0.10);
+    --pos:             #3987e5;
+    --neg:             #e66767;
+    --accent-line:     #9085e9;
+    --computed-line:   #199e70;
+    --good:            #0ca30c;
+    --diverge-mid:     #383835;
+    /* Lighter than the cards (#1a1a19): at the light theme's fill and a 10%
+       border, buttons all but vanished against the page. */
+    --control-bg:      #2c2c2a;
+    --control-border:  rgba(255,255,255,0.28);
+    --control-hover:   #3a3a37;
+    /* Not a darkened copy of the light step — picked against this surface.
+       Clears deutan 11.2 vs --pos, 19.0 vs --neg (protanopia ΔE validated). */
+    --flow-all:        #a83f9e;
+  }
+}
+
+.viz-root { max-width: 1080px; margin: 0 auto; padding: 24px 16px 64px; }
+/* A wide screen: the page fills it, and the GEX and Flow tabs put two
+   charts to a row (below; modules/flow/web/flow.css) rather than draw each
+   one twice as big. The charts keep their shape, so one twice as wide is
+   twice as tall too. */
+@media (min-width: 1600px) {
+  .viz-root { max-width: none; padding: 24px 24px 64px; }
+}
+
+/* The Exposure tab (modules/gex/web/panel.html): one column in DOM order, or
+   from 1600px the controls, then the session trend and IV skew stacked
+   beside the by-strike chart, then the heatmap across the page (heatmap.js
+   draws it to that width), then the quad. The quad is two by two from 900px. */
+.quad-grid { display: grid; grid-template-columns: minmax(0, 1fr); gap: 12px; }
+@media (min-width: 900px) {
+  .quad-grid { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); }
+}
+.quad-card { padding: 10px 12px; }
+.quad-title { font-size: 12px; font-weight: 600; color: var(--text-secondary); margin-bottom: 4px; }
+@media (min-width: 1600px) {
+  .gex-grid {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+    grid-template-areas: "filters filters" "trend strikes" "skew strikes" "heat heat" "quad quad";
+    gap: 0 24px;
+    align-items: start;
+  }
+  /* Its sub-tabs (data-subtab): Overview the trend beside the strikes,
+     Detail the skew beside the heatmap, the quad across. */
+  #panel-gex[data-subtab-active="overview"] .gex-grid { grid-template-areas: "filters filters" "trend strikes"; }
+  #panel-gex[data-subtab-active="detail"] .gex-grid { grid-template-areas: "filters filters" "skew heat" "quad quad"; }
+  .gex-filters { grid-area: filters; }
+  .gex-quad { grid-area: quad; }
+  .gex-trend { grid-area: trend; }
+  .gex-strikes { grid-area: strikes; }
+  .gex-skew { grid-area: skew; }
+  .gex-heat { grid-area: heat; }
+}
+
+header h1 { font-size: 20px; margin: 0 0 2px; }
+.sub { color: var(--text-secondary); font-size: 13px; margin: 0 0 20px; }
+
+/* The shell (js/shell.js): title, one tab per module, the panels. */
+.shell-header { margin-bottom: 16px; }
+.shell-header h1 { margin-bottom: 10px; }
+.history-buttons { display: flex; gap: 4px; align-self: flex-end; }
+.history-button { min-width: 32px; padding-left: 8px; padding-right: 8px; font-size: 15px; line-height: 1; }
+.tabs { display: flex; gap: 4px; border-bottom: 1px solid var(--border); overflow-x: auto; overflow-y: hidden; }
+.tab {
+  font: inherit; font-size: 13px; font-weight: 600;
+  padding: 8px 14px; margin-bottom: -1px;
+  color: var(--text-secondary); background: none;
+  border: none; border-bottom: 2px solid transparent;
+  cursor: pointer; white-space: nowrap;
+}
+.tab:hover { color: var(--text-primary); }
+.tab[aria-selected="true"] { color: var(--text-primary); border-bottom-color: var(--accent-line); }
+.tab:focus-visible { outline: 2px solid var(--accent-line); outline-offset: -2px; border-radius: 4px; }
+.shell-status { color: var(--text-secondary); font-size: 13px; }
+/* The shell's own tabs (Connections, About) sit apart, at the end of the bar. */
+.tab:not(.tab-shell) + .tab-shell { margin-left: auto; }
+/* A tab's own sub-tabs (js/shell.js): pills under the tab bar, a level below it. */
+.subtabs { display: flex; flex-wrap: wrap; gap: 6px; margin: 0 0 16px; }
+/* A part of another sub-tab is hidden whatever its own display (a flex card). */
+[data-subtab][hidden] { display: none !important; }
+.subtab {
+  font: inherit; font-size: 12.5px; font-weight: 600;
+  padding: 5px 14px; cursor: pointer; white-space: nowrap;
+  color: var(--text-secondary); background: none;
+  border: 1px solid var(--border); border-radius: 999px;
+}
+.subtab:hover { color: var(--text-primary); background: var(--control-hover); }
+.subtab[aria-selected="true"] { color: #fff; background: var(--accent-line); border-color: var(--accent-line); }
+.subtab:focus-visible { outline: 2px solid var(--accent-line); outline-offset: 2px; }
+
+/* Buttons for the shell's own pages. */
+.od-button {
+  font: inherit; font-size: 13px; padding: 4px 12px; cursor: pointer;
+  color: var(--text-primary); background: var(--control-bg);
+  border: 1px solid var(--control-border); border-radius: 6px;
+}
+.od-button:not(.od-primary):hover:not(:disabled) { background: var(--control-hover); }
+.od-button:disabled { opacity: 0.45; cursor: default; }
+.od-button:focus-visible { outline: 2px solid var(--accent-line); outline-offset: 1px; }
+.od-primary:not(:disabled) { background: var(--accent-line); border-color: var(--accent-line); color: #fff; }
+.module-notice .od-button { margin-top: 10px; }
+
+/* The shared price chart (js/chart.js), in the Chart and GEX tabs. */
+.odc { position: relative; height: 320px; }
+.odc-host { position: absolute; inset: 0; }
+.odc-legend {
+  position: absolute; top: 4px; left: 6px; z-index: 3; pointer-events: none;
+  display: flex; flex-wrap: wrap; gap: 4px 10px; font-size: 12px;
+  color: var(--text-secondary); font-variant-numeric: tabular-nums;
+}
+.odc-legend-title { font-weight: 600; color: var(--text-primary); }
+.odc-legend-key { color: var(--text-muted); margin-right: 3px; }
+.odc-legend-inds { flex-basis: 100%; display: flex; flex-wrap: wrap; gap: 4px 12px; }
+.odc-legend-val { margin-left: 4px; }
+/* Picking a bar on the chart (chart.pick): a note across the top, a crosshair cursor. */
+.odc-pick {
+  position: absolute; top: 4px; right: 6px; z-index: 4; display: flex; align-items: center; gap: 8px;
+  padding: 4px 8px; font-size: 12px; color: var(--text-primary);
+  background: var(--control-bg); border: 1px solid var(--accent-line); border-radius: 4px;
+}
+.odc-picking .odc-host { cursor: crosshair; }
+/* Drawings (web/js/drawings.js): the buttons, and the selected one's controls. */
+.odd { display: flex; flex-wrap: wrap; align-items: center; gap: 4px; margin-bottom: 8px; }
+.odd[hidden], .odd [hidden] { display: none; }
+.odd-selected { display: inline-flex; align-items: center; gap: 4px; margin-left: 8px; font-size: 12px; color: var(--text-secondary); }
+.odd-color { width: 26px; height: 22px; padding: 0 2px; border: 1px solid var(--control-border); border-radius: 4px; background: var(--control-bg); cursor: pointer; }
+.odd-armed { color: var(--critical); border-color: var(--critical); }
+.odc-toolbar { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin-bottom: 8px; }
+.odc-tfs { display: flex; flex-wrap: wrap; align-items: center; gap: 2px; }
+.odc-tf, .odc-tf-drop {
+  font: inherit; font-size: 12px; padding: 3px 8px; cursor: pointer;
+  color: var(--text-secondary); background: var(--control-bg);
+  border: 1px solid var(--control-border); border-radius: 4px;
+}
+.odc-tf:hover { color: var(--text-primary); background: var(--control-hover); }
+.odc-tf.active { color: #fff; background: var(--accent-line); border-color: var(--accent-line); }
+.odc-tf-drop { padding: 3px 5px; margin-right: 4px; color: var(--text-muted); }
+.odc-tf:focus-visible, .odc-tf-drop:focus-visible { outline: 2px solid var(--accent-line); outline-offset: 1px; }
+.odc-tf-add {
+  font: inherit; font-size: 12px; width: 92px; padding: 3px 6px; color: var(--text-primary);
+  background: var(--control-bg); border: 1px solid var(--control-border); border-radius: 4px;
+}
+.odc-note { font-size: 12px; color: var(--text-muted); }
+
+/* The indicators panel (js/indicators.js). */
+.odi { margin-bottom: 8px; }
+.odi-panel {
+  margin-top: 8px; padding: 12px 14px; max-width: 900px;
+  background: var(--surface-1); border: 1px solid var(--border); border-radius: 8px;
+  font-size: 13px;
+}
+.odi-section + .odi-section { margin-top: 14px; }
+.odi-title { margin: 0 0 6px; font-size: 13px; font-weight: 600; }
+.odi-empty, .odi-help, .odi-note { margin: 4px 0; font-size: 12px; color: var(--text-muted); }
+.odi-row { padding: 6px 0; border-top: 1px solid var(--border); }
+.odi-row:first-of-type { border-top: none; }
+.odi-hidden .odi-name { color: var(--text-muted); text-decoration: line-through; }
+.odi-row-head { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; padding: 3px 0; }
+.odi-name { font-weight: 600; }
+.odi-spacer { flex: 1; }
+.odi-tag {
+  font-size: 11px; padding: 1px 6px; border-radius: 10px;
+  color: var(--text-secondary); border: 1px solid var(--border);
+}
+.odi-verified { color: var(--good); border-color: var(--good); }
+.odi-unchecked { color: var(--warning); border-color: var(--warning); cursor: help; }
+.odi-tag-line { margin: 0 0 6px; font-size: 12px; color: var(--warning); }
+.odi-problem { margin: 2px 0; font-size: 12px; color: var(--neg); }
+.odi-status { margin: 6px 0 0; font-size: 12px; color: var(--text-secondary); }
+.odi-inputs { display: flex; flex-wrap: wrap; gap: 6px 14px; margin-top: 4px; }
+.odi-field { display: inline-flex; align-items: center; gap: 6px; font-size: 12px; color: var(--text-secondary); }
+.odi-field input[type="number"] { width: 72px; }
+.odi-field input[type="color"] { width: 28px; height: 22px; padding: 0; border: 1px solid var(--control-border); background: none; }
+.odi-field input, .odi-field select, .odi-add select, .odi-name-input {
+  font: inherit; font-size: 12px; color: var(--text-primary); background: var(--control-bg);
+  border: 1px solid var(--control-border); border-radius: 4px; padding: 3px 6px;
+}
+.odi-add { display: flex; gap: 6px; align-items: center; }
+.odi-ai { margin-bottom: 10px; padding-bottom: 10px; border-bottom: 1px solid var(--border); }
+.odi-ai-ask {
+  display: block; width: 100%; resize: vertical; font: inherit; font-size: 13px;
+  color: var(--text-primary); background: var(--control-bg);
+  border: 1px solid var(--control-border); border-radius: 6px; padding: 6px 8px;
+}
+.odi-ai-q, .odi-ai-a { margin: 0 0 6px; font-size: 13px; line-height: 1.45; white-space: pre-wrap; }
+.odi-ai-q { color: var(--text-secondary); }
+.odi-ai-q::before { content: "You: "; font-weight: 600; }
+.odi-ai-a {
+  color: var(--text-primary); background: var(--control-bg);
+  border: 1px solid var(--border); border-radius: 6px; padding: 6px 8px;
+}
+.odi-buttons { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 8px; }
+.odi-button { font-size: 12px; padding: 3px 10px; }
+.odi-name-input { width: 100%; max-width: 360px; margin-bottom: 6px; font-size: 13px; }
+.odi-code {
+  display: block; width: 100%; min-height: 260px; resize: vertical; tab-size: 2;
+  font-family: ui-monospace, SFMono-Regular, Consolas, monospace; font-size: 12px; line-height: 1.45;
+  color: var(--text-primary); background: var(--control-bg);
+  border: 1px solid var(--control-border); border-radius: 6px; padding: 8px;
+}
+
+/* The Connections tab (js/connections.js). */
+.conn-problem { margin-bottom: 12px; border-color: var(--critical); }
+/* Changes not saved, and another tab asked for (js/connections.js). */
+.conn-leaving { margin-bottom: 12px; border-color: var(--warning); }
+.conn-leaving .conn-actions { flex-wrap: wrap; margin-top: 8px; }
+.conn-from { margin-bottom: 12px; max-width: none; }
+.conn-card { margin-bottom: 12px; padding: 14px 16px; }
+.conn-head { display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap; }
+.conn-title { display: flex; align-items: baseline; gap: 8px; font-size: 15px; }
+.conn-id { font-size: 12px; color: var(--text-muted); }
+.conn-dot { display: inline-block; width: 9px; height: 9px; border-radius: 50%; background: var(--text-muted); }
+.conn-dot.on { background: var(--good); }
+.conn-actions { display: flex; gap: 6px; }
+.conn-remove:hover, .conn-remove:focus-visible { color: var(--neg); }
+.conn-chips { display: flex; gap: 6px; flex-wrap: wrap; margin-top: 8px; }
+.conn-chip {
+  font-size: 11px; color: var(--text-secondary); padding: 2px 8px;
+  border: 1px solid var(--border); border-radius: 999px;
+}
+.conn-form { display: grid; gap: 8px; margin-top: 12px; max-width: 560px; }
+.conn-field { display: grid; grid-template-columns: 160px 1fr; align-items: center; gap: 10px; font-size: 13px; }
+.conn-field label { color: var(--text-secondary); }
+.conn-field input {
+  font: inherit; color: inherit; background: var(--control-bg); min-width: 0;
+  border: 1px solid var(--control-border); border-radius: 6px; padding: 5px 8px;
+}
+/* The first-run terms and About tab (js/about.js). */
+.first-run .selection-bar, .first-run .tabs { display: none; }
+/* Watching from a phone (js/about.js phoneCard, js/shell.js). */
+.phone-pairing { display: flex; flex-wrap: wrap; gap: 16px; align-items: flex-start; margin-top: 14px; }
+.phone-pairing:empty { display: none; }
+.phone-qr { flex: none; width: 220px !important; height: 220px !important; max-width: 100%; border-radius: 4px; }
+.phone-pairing-text { flex: 1 1 240px; min-width: 0; }
+.phone-pairing-text p { margin: 0 0 8px; font-size: 13px; color: var(--text-secondary); }
+.phone-link { display: block; margin-bottom: 12px; word-break: break-all; }
+.view-only { margin-left: 10px; padding: 2px 8px; border: 1px solid var(--accent-line); border-radius: 10px;
+             font-size: 11px; font-weight: 500; vertical-align: middle; color: var(--text-secondary); }
+.about-gate { max-width: 720px; padding: 20px 24px; }
+.about-welcome { margin: 0 0 4px; font-size: 15px; font-weight: 600; }
+.about-card { margin-bottom: 12px; }
+.about-card > p { margin: 0 0 12px; font-size: 13px; line-height: 1.55; color: var(--text-secondary); }
+.about-text { font-size: 13px; line-height: 1.55; color: var(--text-secondary); }
+.about-text h3 { font-size: 15px; color: var(--text-primary); margin: 16px 0 8px; }
+.about-text h4 { font-size: 13px; color: var(--text-primary); margin: 16px 0 6px; }
+.about-text strong { color: var(--text-primary); }
+.about-text ul { padding-left: 20px; margin: 8px 0; }
+.about-text li { margin: 6px 0; }
+.about-agree { display: flex; gap: 10px; align-items: flex-start; margin: 16px 0 0; font-size: 13px; cursor: pointer; }
+.about-agree input { width: 15px; height: 15px; margin-top: 2px; flex: none; accent-color: var(--accent-line); }
+.about-bar { margin-top: 14px; }
+.about-bar:empty { display: none; }
+/* A newer version is available (js/about.js): a dot on the About tab. */
+.tab-update::after { content: ""; display: inline-block; width: 7px; height: 7px; margin-left: 6px;
+  border-radius: 50%; background: var(--accent-line); vertical-align: middle; }
+.about-notices { max-height: 420px; overflow: auto; margin: 0; padding: 10px 14px; white-space: pre-wrap;
+                 font: 12px/1.45 ui-monospace, SFMono-Regular, Consolas, monospace; color: var(--text-secondary);
+                 border: 1px solid var(--border, rgba(127,127,127,.25)); border-radius: 6px; }
+/* A tab's "?": opens the Help tab at its heading (js/help.js), after a
+   section title's text or a note's. */
+.help-q { width: 18px; height: 18px; padding: 0; border: 1px solid var(--grid); border-radius: 50%;
+  background: none; color: var(--text-muted); font-family: inherit; font-size: 11px; font-weight: 600;
+  line-height: 16px; text-align: center;
+  cursor: pointer; vertical-align: middle; }
+.help-q:hover { color: var(--accent-line); border-color: var(--accent-line); }
+.help-q:focus-visible { outline: 2px solid var(--accent-line); outline-offset: 1px; }
+.help-q { margin-left: 6px; }
+/* The Help tab (js/help.js): its sections, listed above the text. */
+.help-contents { list-style: none; margin: 0 0 4px; padding: 0 0 12px; display: flex; flex-wrap: wrap; gap: 6px 18px;
+  border-bottom: 1px solid var(--grid); }
+.help-link { padding: 0; border: 0; background: none; font: inherit; font-size: 13px; color: var(--accent-line);
+  cursor: pointer; }
+.help-link:hover { text-decoration: underline; }
+.help-link:focus-visible { outline: 2px solid var(--accent-line); outline-offset: 2px; border-radius: 2px; }
+#panel-help h3 { scroll-margin-top: 12px; }
+/* Text stays a readable line length on a page as wide as the screen. */
+#panel-help p, #panel-help li { max-width: 110ch; }
+.about-path { font-family: ui-monospace, SFMono-Regular, Consolas, monospace; font-size: 12px; word-break: break-all; }
+.about-diagnostics { display: block; width: 100%; box-sizing: border-box; margin-top: 10px; padding: 8px 10px;
+                     font: 12px/1.4 ui-monospace, SFMono-Regular, Consolas, monospace; resize: vertical;
+                     color: var(--text-primary); background: var(--surface-1);
+                     border: 1px solid var(--border, rgba(127,127,127,.25)); border-radius: 6px; }
+.about-diagnostics[hidden] { display: none; }
+
+/* Keys are masked text fields, not password fields (js/connections.js). */
+.conn-field input.conn-secret { -webkit-text-security: disc; }
+.conn-test { margin: 10px 0 0; font-size: 13px; color: var(--text-secondary); }
+.conn-test.ok { color: var(--good); }
+.conn-test.error { color: var(--critical); }
+.conn-add { margin-top: 4px; }
+.conn-login { display: grid; gap: 8px; margin-top: 12px; max-width: 560px; }
+.conn-login-line { display: flex; gap: 10px; align-items: center; flex-wrap: wrap; }
+.conn-login-line .conn-test { margin: 0; }
+.conn-login-help { margin: 0; }
+.conn-table { width: 100%; min-width: 0; border-collapse: collapse; font-size: 13px; }
+.conn-table td { text-align: left; padding: 6px 8px; border-bottom: 1px solid var(--border); }
+.conn-table tr:last-child td { border-bottom: none; }
+.conn-table td:first-child { width: 40%; color: var(--text-secondary); }
+.conn-table .conn-used { font-size: 11px; color: var(--text-muted); }
+.conn-table select {
+  font: inherit; color: inherit; background: var(--control-bg);
+  border: 1px solid var(--control-border); border-radius: 6px; padding: 3px 6px;
+}
+.conn-empty { margin: 0; font-size: 13px; color: var(--text-muted); }
+.conn-bar { margin: 16px 0 0; }
+.conn-message { margin: 0; font-size: 13px; color: var(--text-secondary); min-height: 1em; }
+.conn-message.error { color: var(--critical); }
+@media (max-width: 560px) {
+  .conn-field { grid-template-columns: 1fr; gap: 4px; }
+}
+.module-notice {
+  max-width: 560px; padding: 14px 16px; font-size: 13px;
+  color: var(--text-secondary); background: var(--surface-1);
+  border: 1px solid var(--border); border-radius: 8px;
+}
+.module-notice p { margin: 0; }
+.module-notice .module-notice-title { color: var(--text-primary); font-weight: 600; margin-bottom: 4px; }
+
+.stat-row {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(160px, 1fr));
+  gap: 1px;
+  background: var(--border);
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  overflow: hidden;
+  margin-bottom: 20px;
+}
+.stat-tile { background: var(--surface-1); padding: 14px 16px; }
+.stat-tile .label { font-size: 12px; color: var(--text-secondary); margin-bottom: 6px; }
+.stat-tile .value { font-size: 22px; font-weight: 600; }
+.stat-tile .delta { font-size: 12px; color: var(--text-muted); margin-top: 4px; }
+/* Spot's change on the day, and a move's straddle figure, beside the value (modules/gex/web/strikes.js). */
+.stat-tile .value .chg { font-size: 14px; font-weight: 600; margin-left: 8px; color: var(--text-secondary); white-space: nowrap; }
+.stat-tile .value .chg.up { color: var(--bull); }
+.stat-tile .value .chg.down { color: var(--bear); }
+/* Snapshot age past the refresh age in market hours (modules/gex/web/dashboard.js). */
+.stat-tile.stale { box-shadow: inset 3px 0 0 var(--warning); }
+
+.filter-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 16px;
+  margin-bottom: 12px;
+  font-size: 13px;
+  color: var(--text-secondary);
+}
+.filter-row select, .filter-row input {
+  font: inherit;
+  color: inherit;
+  background: var(--control-bg);
+  border: 1px solid var(--control-border);
+  border-radius: 6px;
+  padding: 4px 8px;
+}
+.filter-row input#symbolInput { width: 84px; text-transform: uppercase; }
+.filter-row .field { display: flex; align-items: center; gap: 6px; }
+.filter-row .field label { display: flex; align-items: center; gap: 6px; cursor: pointer; }
+.filter-row input[type="checkbox"] { width: 14px; height: 14px; accent-color: var(--pos); }
+.filter-row .spacer { flex: 1; }
+.filter-row .load-status { font-size: 12px; color: var(--text-muted); min-width: 60px; }
+.filter-row .load-status.error { color: var(--neg); }
+/* Only shown when auto-refresh is paused, so it should read as information,
+   not as an error — the paused state is deliberate, not a failure. */
+.filter-row .auto-state { font-size: 12px; color: var(--text-muted); white-space: nowrap; }
+
+.legend { display: flex; gap: 18px; align-items: center; margin-bottom: 8px; font-size: 12px; color: var(--text-secondary); flex-wrap: wrap; }
+.legend .item { display: flex; align-items: center; gap: 6px; }
+.legend .swatch { width: 12px; height: 10px; border-radius: 2px; display: inline-block; }
+.legend .line-swatch { width: 14px; height: 2px; display: inline-block; }
+
+.chart-card {
+  background: var(--surface-1);
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  padding: 16px;
+  position: relative;
+}
+svg { width: 100%; height: auto; display: block; overflow: visible; }
+.bar { transition: opacity 0.1s; cursor: pointer; }
+.bar:hover, .bar.hovered { opacity: 0.75; }
+/* Muted by default so the volume pane reads as secondary to price rather
+   than competing with it; brightens to full on hover like the candles. */
+.vol-bar { cursor: pointer; opacity: 0.45; }
+.vol-bar:hover, .vol-bar.hovered { opacity: 0.8; }
+.gridline { stroke: var(--grid); stroke-width: 1; }
+.axis-line { stroke: var(--axis); stroke-width: 1; }
+.tick-label { fill: var(--text-muted); font-size: var(--tick-fs, 10px); }
+/* Decorative overlays on every chart — pointer-events:none so the spot line
+   drawn across the heatmap can't swallow the hover of the cell beneath it. */
+.marker-line { stroke-width: 1.5; stroke-dasharray: 4 3; pointer-events: none; }
+.marker-label { font-size: var(--marker-fs, 10px); font-weight: 600; pointer-events: none; }
+/* Session-trend and IV-skew lines. pointer-events:none on both: hover is
+   handled by a transparent hit band per reading/strike (see dashboard.js),
+   not by the thin stroke or the 3px dot itself — the hit target would
+   otherwise be too small to use, especially on touch. */
+.series-line { fill: none; stroke-width: 2; pointer-events: none; }
+.series-point { pointer-events: none; }
+
+.tooltip {
+  position: absolute;
+  pointer-events: none;
+  background: var(--surface-1);
+  border: 1px solid var(--border);
+  border-radius: 6px;
+  padding: 8px 10px;
+  font-size: 12px;
+  box-shadow: 0 4px 16px rgba(0,0,0,0.15);
+  z-index: 10;
+  opacity: 0;
+  transition: opacity 0.1s;
+  white-space: nowrap;
+}
+.tooltip.visible { opacity: 1; }
+.tooltip .row { display: flex; justify-content: space-between; gap: 12px; }
+.tooltip .row + .row { margin-top: 2px; }
+.tooltip .strong { font-weight: 600; }
+.tooltip .key { display: inline-flex; align-items: center; gap: 5px; color: var(--text-secondary); }
+.tooltip .key .dot { width: 8px; height: 8px; border-radius: 2px; display: inline-block; }
+
+.table-wrap { margin-top: 24px; overflow-x: auto; border: 1px solid var(--border); border-radius: 8px; }
+table { border-collapse: collapse; width: 100%; font-size: 12px; min-width: 720px; }
+th, td { padding: 6px 10px; text-align: right; font-variant-numeric: tabular-nums; white-space: nowrap; }
+th:first-child, td:first-child { text-align: left; }
+thead th { color: var(--text-secondary); font-weight: 600; border-bottom: 1px solid var(--border); position: sticky; top: 0; background: var(--surface-1); }
+tbody tr:nth-child(even) { background: color-mix(in srgb, var(--text-primary) 3%, transparent); }
+td.muted { color: var(--text-muted); font-size: 11px; }
+
+.status { color: var(--text-secondary); font-size: 13px; padding: 40px 0; text-align: center; }
+.status.error { color: var(--neg); }
+
+.heatmap-cell { cursor: pointer; }
+/* non-scaling-stroke so the hover outline is 2 real pixels whatever width
+   the 960-unit viewBox is squeezed into — a plain stroke-width scales down
+   with the chart and all but disappears on a narrow screen, which is the
+   same reason the inter-cell gaps had to grow. */
+.heatmap-cell:hover, .heatmap-cell.hovered {
+  stroke: var(--text-primary);
+  stroke-width: 2;
+  vector-effect: non-scaling-stroke;
+}
+/* pointer-events:none so the label never steals the hover/tooltip from the
+   cell rect sitting underneath it. */
+.heatmap-value { pointer-events: none; font-variant-numeric: tabular-nums; }
+/* Frame + label marking the strike row nearest spot. pointer-events:none on
+   the frame so it never intercepts a cell's hover/tooltip. Stroke is
+   non-scaling for the same reason the hover outline is. */
+.heatmap-spot-band {
+  fill: none;
+  stroke: var(--text-secondary);
+  stroke-width: 1.5;
+  vector-effect: non-scaling-stroke;
+  pointer-events: none;
+  opacity: 0.75;
+}
+.spot-row-label { fill: var(--text-primary); font-weight: 700; }
+
+/* Volume-flow spot overlay — where spot WAS during each column, as against
+   .heatmap-spot-band above, which marks the row it is on NOW.
+
+   Drawn as two stacked strokes of the same path. The cells underneath run the
+   full colour ramp from --diverge-mid to a saturated pole, so any single
+   stroke colour is legible over part of that range and invisible over the
+   rest; the halo puts a consistent backing under the line whatever it crosses.
+   Non-scaling strokes so the line keeps its weight when the SVG is scaled down
+   on a phone, matching the convention the hover outline and spot band already
+   use. All three are pointer-events:none — hover belongs to the cells, and a
+   line drawn on top of them must not steal it. */
+.flow-spot-halo {
+  fill: none;
+  stroke: var(--surface-1);
+  stroke-width: 4.5;
+  stroke-linejoin: round;
+  stroke-linecap: round;
+  vector-effect: non-scaling-stroke;
+  pointer-events: none;
+  opacity: 0.7;
+}
+.flow-spot-line {
+  fill: none;
+  stroke: var(--text-primary);
+  stroke-width: 1.75;
+  stroke-linejoin: round;
+  stroke-linecap: round;
+  vector-effect: non-scaling-stroke;
+  pointer-events: none;
+}
+/* One dot on the newest reading, so the line reads as "spot, up to now"
+   without 80 dots competing with the cells for attention. */
+.flow-spot-tip {
+  fill: var(--text-primary);
+  stroke: var(--surface-1);
+  stroke-width: 1.5;
+  vector-effect: non-scaling-stroke;
+  pointer-events: none;
+}
+/* Marks a volume-flow column whose interval is much longer than the refresh
+   clock. The rate is still arithmetically right across a gap, but it is an
+   average nobody watched — without a mark that column looks exactly like the
+   five-minute ones beside it. Warning rather than an accent hue: this is a
+   caveat about the data, not another series. */
+.flow-gap-mark { fill: var(--warning); pointer-events: none; }
+/* Sits under a chart card to carry the caveats that belong to the whole chart
+   rather than to one cell. Same role as .legend .hint, one level up. */
+.chart-note {
+  font-size: 11px;
+  color: var(--text-muted);
+  line-height: 1.5;
+  margin: 8px 0 0;
+  max-width: 78ch;
+}
+.heatmap-placeholder { color: var(--text-muted); font-size: 13px; text-align: center; padding: 70px 20px; }
+/* Same look, generic name — used by the session-trend and IV-skew cards,
+   which aren't the heatmap. */
+.chart-placeholder { color: var(--text-muted); font-size: 13px; text-align: center; padding: 70px 20px; }
+.heatmap-legend { display: flex; align-items: center; gap: 10px; margin-top: 12px; justify-content: center; }
+.heatmap-legend svg { width: 220px; height: 14px; border-radius: 3px; border: 1px solid var(--border); overflow: hidden; }
+.heatmap-legend .legend-label { font-size: 11px; color: var(--text-muted); font-variant-numeric: tabular-nums; }
+
+h2.section-title { font-size: 14px; margin: 0 0 8px; color: var(--text-secondary); display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap; }
+h2.section-title .hint { font-size: 11px; font-weight: 400; color: var(--text-muted); }
+
+
+/* Narrow screens get the chat inline at the bottom of the page — it's the
+   last child of .viz-root, so normal flow already puts it there. Wide
+   screens lift it out of flow into a fixed right-hand sidebar instead,
+   which is why its DOM position doesn't matter there. */
+.chat-panel {
+  display: flex;
+  flex-direction: column;
+  height: min(60vh, 420px);
+  margin-top: 32px;
+  background: var(--surface-1);
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  overflow: hidden;
+}
+@media (min-width: 1600px) {
+  .chat-panel {
+    position: fixed;
+    top: 24px;
+    right: 16px;
+    width: 280px;
+    height: calc(100vh - 48px);
+    margin-top: 0;
+    z-index: 20;
+  }
+}
+.chat-header { padding: 10px 12px; font-size: 13px; font-weight: 600; color: var(--text-secondary); border-bottom: 1px solid var(--border); display: flex; align-items: center; justify-content: space-between; }
+.chat-header .count { font-weight: 400; color: var(--text-muted); font-size: 11px; }
+.chat-header-right { display: flex; align-items: center; gap: 8px; }
+/* The assistant-visibility select. Deliberately as quiet as the online count
+   beside it — it is a preference, not a control anyone needs to find. */
+.chat-header .ai-view {
+  font: inherit; font-size: 10px; font-weight: 400;
+  color: var(--text-muted); background: var(--control-bg);
+  border: 1px solid var(--control-border); border-radius: 4px; padding: 1px 4px; cursor: pointer;
+}
+.chat-header .ai-view:hover, .chat-header .ai-view:focus { color: var(--text-secondary); }
+/* Unread-mention badge. Louder than the online count beside it — the count is
+   ambient and this is addressed to one person — but still small enough not to
+   compete with the panel title. Filled rather than outlined so it reads at a
+   glance from the far side of a 1600px layout, where the panel is pinned. */
+.chat-header .mentions {
+  font: inherit; font-size: 10px; font-weight: 700;
+  color: #fff; background: var(--pos);
+  border: none; border-radius: 999px; padding: 1px 7px; cursor: pointer;
+}
+.chat-header .mentions:hover, .chat-header .mentions:focus { background: var(--accent-line); }
+.chat-messages { flex: 1; overflow-y: auto; padding: 10px 12px; display: flex; flex-direction: column; gap: 6px; font-size: 12px; line-height: 1.4; }
+/* Header account control. Deliberately quiet — signing in is optional and
+   only unlocks the AI persona, so it must not compete with the stat row. */
+.account { display: flex; align-items: center; gap: 8px; margin-top: 6px; font-size: 11px; }
+.account #accountName { font-weight: 600; color: var(--text-secondary); }
+.account a { color: var(--accent-line); text-decoration: none; }
+.account a:hover, .account a:focus { text-decoration: underline; }
+.account button {
+  font: inherit; background: none; color: var(--text-muted); cursor: pointer;
+  border: 1px solid var(--border); border-radius: 5px; padding: 1px 7px;
+}
+.account button:hover, .account button:focus { color: var(--text-primary); }
+.account .hint { color: var(--text-muted); }
+
+.chat-msg .u { font-weight: 600; color: var(--accent-line); }
+/* The poster's name is a click target: it drops "@them " into the message box
+   so replying doesn't mean retyping a name (a real <button>, so it is reachable
+   by keyboard and announced as an action rather than as decoration). Everything
+   here is a reset — the styling it should inherit is .chat-msg .u above, and a
+   bare <button> would otherwise arrive with a border, a background and the UA's
+   own font. The separator span keeps the same class and is unaffected. */
+.chat-msg button.u {
+  font: inherit; font-weight: 600; background: none; border: none;
+  padding: 0; cursor: pointer; text-align: left;
+}
+.chat-msg button.u:hover, .chat-msg button.u:focus { text-decoration: underline; }
+/* Someone addressed you. A wash plus a rule down the side rather than a colour
+   change on the text, which would fight the ✓ and AI badges for the same job.
+   The wash is var(--border) — an rgba that already flips with the theme, so
+   this needs no dark-mode branch of its own and stays subtle in both.
+
+   Padding is set as longhands on purpose: the admin bar sets padding-right on
+   .chat-msg to make room for the delete control, and a shorthand here would
+   silently reset it and park the × on top of the text. */
+.chat-msg.addressed {
+  background: var(--border);
+  border-left: 2px solid var(--pos);
+  padding-left: 6px; padding-top: 2px; padding-bottom: 2px;
+  margin-left: -8px; border-radius: 0 4px 4px 0;
+}
+/* Verified-poster badge. Reserving a name blocks an exact duplicate but never
+   a lookalike, so this — not the name — is what a reader should trust. Given a
+   little breathing room and its own colour so it reads as a distinct mark
+   rather than part of the name. */
+.chat-msg .v { color: var(--pos); font-weight: 700; margin-left: 3px; }
+/* The assistant's badge. Same job as .v and the same reasoning — an account can
+   be registered under the persona's name, so the mark the server sets is the
+   only reliable "this is the bot". Boxed rather than a bare glyph so it can't
+   be mistaken for part of the name at a glance. */
+.chat-msg .b {
+  margin-left: 4px; padding: 0 4px; border-radius: 3px;
+  font-size: 9px; font-weight: 700; letter-spacing: 0.5px; vertical-align: 1px;
+  color: var(--page); background: var(--accent-line);
+}
+.chat-msg .t { color: var(--text-primary); word-break: break-word; }
+/* A faint rule down the side of the assistant's replies, so a long answer is
+   visually separable from the conversation around it without changing the text
+   colour (which would fight the badge for the same job). */
+.chat-msg.bot { border-left: 2px solid var(--accent-line); padding-left: 6px; margin-left: -8px; }
+/* The assistant may use a paragraph break; a member cannot (the input is a
+   single-line field). Without pre-wrap the newline collapses to a space and a
+   two-paragraph answer arrives as one run-on block — the model's structure is
+   there in the text either way, so this is just a matter of showing it. */
+.chat-msg.bot .t { white-space: pre-wrap; }
+/* Collapsed assistant reply. **Collapsed, not removed** — deleting the node
+   outright leaves the question it answered sitting on screen unanswered, which
+   reads as the bot ignoring people and gets the same thing asked again. The
+   stub is also the only way back: a viewer who hid the answers still has to be
+   able to open one.
+
+   `.chat-del` is exempt from the hide so a moderator can still pull a collapsed
+   message without expanding it first. Everything else collapses, including the
+   side rule and its offsets, so the row reads as one quiet line. */
+.chat-msg.bot.collapsed { border-left: none; padding-left: 0; margin-left: 0; }
+.chat-msg.bot.collapsed > *:not(.chat-del) { display: none; }
+.chat-msg.bot.collapsed > .chat-stub { display: inline; }
+.chat-stub {
+  display: none; font: inherit; font-style: italic; text-align: left;
+  background: none; border: none; padding: 0; cursor: pointer; color: var(--text-muted);
+}
+.chat-stub:hover, .chat-stub:focus { color: var(--accent-line); }
+.chat-msg.system { color: var(--text-muted); font-style: italic; }
+/* Transient placeholder while a model call is in flight. Dimmer than an
+   ordinary system notice: it is a progress indicator, not information, and it
+   removes itself. */
+.chat-msg.thinking { opacity: 0.6; }
+/* A moderation refusal, sent only to the sender. Louder than a join/leave
+   notice because it means something they typed never posted. */
+.chat-msg.notice { color: var(--neg); font-style: normal; }
+.chat-join, .chat-input-row { display: flex; gap: 6px; padding: 10px 12px; border-top: 1px solid var(--border); }
+.chat-join input, .chat-input-row input {
+  flex: 1; min-width: 0; font: inherit; color: var(--text-primary);
+  background: var(--control-bg); border: 1px solid var(--control-border); border-radius: 6px; padding: 6px 8px;
+}
+.chat-join button, .chat-input-row button {
+  font: inherit; background: var(--pos); color: #fff; border: none; border-radius: 6px; padding: 6px 12px; cursor: pointer;
+}
+.chat-admin-unlock { display: flex; gap: 6px; padding: 10px 12px; border-bottom: 1px solid var(--border); }
+.chat-admin-unlock input {
+  flex: 1; min-width: 0; font: inherit; color: var(--text-primary);
+  background: var(--control-bg); border: 1px solid var(--control-border); border-radius: 6px; padding: 6px 8px;
+}
+.chat-admin-unlock button {
+  font: inherit; background: var(--pos); color: #fff; border: none; border-radius: 6px; padding: 6px 12px; cursor: pointer;
+}
+.chat-admin-bar {
+  display: flex; align-items: center; gap: 8px; flex-wrap: wrap;
+  padding: 7px 12px; border-bottom: 1px solid var(--border); font-size: 11px;
+}
+.chat-admin-bar .badge {
+  background: var(--neg); color: #fff; border-radius: 4px; padding: 1px 6px; font-weight: 600; font-size: 10px;
+}
+.chat-admin-bar .hint { color: var(--text-muted); flex: 1; }
+.chat-admin-bar button {
+  font: inherit; background: none; color: var(--neg); border: 1px solid var(--control-border);
+  border-radius: 4px; padding: 2px 8px; cursor: pointer;
+}
+.chat-admin-bar button.confirming { background: var(--neg); color: #fff; border-color: var(--neg); }
+.chat-admin-bar a { color: var(--text-secondary); }
+
+/* Delete affordance only exists while unlocked. Absolutely positioned so
+   turning admin mode on doesn't reflow the message text. */
+.chat-messages.admin .chat-msg { position: relative; padding-right: 18px; }
+.chat-del {
+  position: absolute; top: 0; right: 0; line-height: 1;
+  background: none; border: none; cursor: pointer; padding: 0 2px;
+  color: var(--text-muted); font-size: 13px;
+}
+.chat-del:hover, .chat-del:focus { color: var(--neg); }
+.chat-note { padding: 0 12px 10px; font-size: 10px; color: var(--text-muted); }
+/* Inline "change your name" affordance. A link-looking button rather than a
+   real link so it needs no href and can't be middle-clicked into a new tab. */
+.chat-rename {
+  font: inherit; background: none; border: none; padding: 0; margin-left: 5px;
+  color: var(--accent-line); cursor: pointer; text-decoration: underline;
+}
+.chat-note a { color: var(--text-secondary); }
+
+/* Phones / narrow windows. The charts are viewBox SVGs and the tables live
+   in overflow-x wrappers, so they already scale; this is mostly about
+   tightening the chrome so nothing forces the page itself to scroll
+   sideways. */
+@media (max-width: 640px) {
+  .viz-root { padding: 16px 12px 48px; }
+  header h1 { font-size: 18px; }
+  .sub { font-size: 12px; margin-bottom: 16px; }
+
+  .stat-row { grid-template-columns: repeat(auto-fit, minmax(140px, 1fr)); }
+  .stat-tile { padding: 10px 12px; }
+  .stat-tile .value { font-size: 18px; }
+  .stat-tile .label, .stat-tile .delta { font-size: 11px; }
+
+  /* The main offender before this: six controls on one non-wrapping flex
+     line, which made this row far wider than everything else on the page. */
+  .filter-row { gap: 8px 12px; }
+  .filter-row .field { flex: 0 1 auto; min-width: 0; }
+  .filter-row select { max-width: 100%; }
+  .filter-row .spacer { display: none; }
+  .filter-row .load-status { min-width: 0; }
+}

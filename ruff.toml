@@ -1,0 +1,8 @@
+# Lint:  python -m ruff check .   (pip install ruff; tests/test_lint.py runs it too)
+# Only what pyflakes would catch: unused imports and variables, undefined
+# names, and the like. Style stays the developer's.
+line-length = 130
+extend-exclude = ["build", "license-service", "tests/pine_samples"]
+
+[lint]
+select = ["F", "E9", "W6"]

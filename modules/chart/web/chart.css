@@ -1,0 +1,3 @@
+/* The Chart tab. The chart itself is styled in web/css/app.css (.odc). */
+.chart-tab-card { padding: 8px; }
+.chart-tab-main { height: max(360px, calc(100vh - 300px)); }

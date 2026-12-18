@@ -1,0 +1,31 @@
+<!-- The Map tab (map.js): every company on the list as a bubble inside its
+     sector, sized by market value, coloured by the day's change. -->
+<h2 class="section-title">
+  <span>Market map <button type="button" class="help-q" data-help="help-map" title="How this works (Help)" aria-label="Help">?</button></span>
+  <span class="hint" id="mapWhen"></span>
+</h2>
+<div class="filter-row">
+  <div class="field">
+    <label for="mapRange">Full colour at</label>
+    <select id="mapRange">
+      <option value="1">±1%</option>
+      <option value="2">±2%</option>
+      <option value="3" selected>±3%</option>
+      <option value="5">±5%</option>
+    </select>
+  </div>
+  <div class="field">
+    <label for="mapFind">Find</label>
+    <input type="search" id="mapFind" placeholder="Ticker or name" autocomplete="off">
+  </div>
+  <div class="map-legend" id="mapLegend" aria-hidden="true"></div>
+  <div class="spacer"></div>
+  <div class="load-status" id="mapStatus"></div>
+</div>
+<div class="map-box" id="mapBox">
+  <div class="map-tip" id="mapTip" hidden></div>
+</div>
+<p class="chart-note" id="mapNote">
+  Each bubble is one company, as big as its market value and coloured by how far its price has moved
+  since the last close. Click a bubble to make it the symbol on every tab. Information only, not advice.
+</p>

@@ -1,0 +1,15 @@
+# The walker's layer 2 (walker_browser.py): the dashboard in a headless
+# browser. Install like opendashboard-walker.service (README.md).
+[Unit]
+Description=Open Dashboard synthetic member, browser (read-only walker)
+After=network-online.target
+
+[Service]
+WorkingDirectory=%h/.local/opt/OpenDashboard-walker
+ExecStart=%h/.local/opt/OpenDashboard-walker/venv/bin/python walker_browser.py run
+Restart=always
+RestartSec=60
+Nice=10
+
+[Install]
+WantedBy=default.target
