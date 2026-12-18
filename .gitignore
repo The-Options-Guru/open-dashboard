@@ -34,7 +34,7 @@ license-service/.dev.vars
 tests/pine_samples/out/
 
 # Screenshots and other working images, not part of the app.
-images/
+/images/
 
 # The AI test set (tools/ai_eval): contexts captured from a running app and
 # the models' replies hold a vendor's data. suite.json (questions) is kept.
