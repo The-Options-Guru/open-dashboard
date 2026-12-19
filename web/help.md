@@ -30,7 +30,7 @@ The app shows data from your own accounts with data providers. It has nothing to
 
 Everything in Open Dashboard is free: every tab, the recorder, phone access and recording on another computer. Nothing needs a sign-in, except one thing: the **Chat** tab, which is our Discord server's members' channel inside the app.
 
-Join our Discord at **discord.gg/r7a6vawX8c** (also on the About tab). The member role there comes with our Patreon membership at **patreon.com/cw/Options_Guru**, which also supports the project. If you have the role, sign in with Discord as below to open the Chat tab.
+Join our Discord at **discord.gg/r7a6vawX8c** (also on the About tab), then sign in with Discord as below to open the Chat tab. Names in the chat show in their Discord role colour, as in Discord, so Patreon supporters stand out. To support the project: **patreon.com/cw/Options_Guru**.
 
 ## Signing in
 
@@ -39,7 +39,9 @@ Join our Discord at **discord.gg/r7a6vawX8c** (also on the About tab). The membe
 - You only need to do this once per computer. If you use the app on two computers, sign in on each.
 - The About tab shows whether this computer is signed in, and has a **Sign out** button.
 
-Discord only tells the app who you are and whether you have the member role. Nothing else is shared.
+Discord only tells the app who you are and whether you're in the server. Nothing else is shared.
+
+Every message you send checks with Discord first: if you've left the server, or a moderator has timed you out, it isn't posted.
 
 ## Staying signed in
 
