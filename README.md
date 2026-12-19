@@ -18,6 +18,10 @@ to send on to our Discord server.
 >
 > Open Dashboard is an independent project. It is not affiliated with, endorsed by or sponsored by any broker, data provider, exchange or AI provider it connects to. Their names and trademarks belong to their owners and are used only to say which services it works with.
 
+**Watch the tutorial:**
+
+[![Open Dashboard Tutorial: Free Options Dashboard with GEX, Chain & Flow](https://img.youtube.com/vi/YkA7Tcjp4Tw/maxresdefault.jpg)](https://www.youtube.com/watch?v=YkA7Tcjp4Tw)
+
 ![Exposure: levels, walls and the price chart](docs/images/gex-overview-tsla.png)
 
 | | |
