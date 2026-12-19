@@ -40,7 +40,10 @@ service stores nothing. To stop it: **Sign out** on the About tab.
 **The members' chat, if you use it.** While you're signed in and looking at
 the Chat tab, the app reads the members' channel of our Discord server
 through our service, and the messages you send are posted there under your
-Discord name. Nothing is read or sent while the tab isn't on screen.
+Discord name. Names show in their Discord role colour: for that, the service
+remembers which Discord account posted each of the last 200 messages sent
+from the app (Discord itself doesn't say), and nothing else. Nothing is read
+or sent while the tab isn't on screen.
 
 **Your own devices, if you turn them on.** Watching from your phone and
 recording on another computer let your own devices reach this one, on your

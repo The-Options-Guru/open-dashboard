@@ -62,13 +62,39 @@
     parent.appendChild(document.createTextNode(text.slice(at)));
   }
 
+  // A name's colour: the poster's Discord role colour (license-service), as
+  // in Discord, kept readable here. Discord picks role colours for its dark
+  // background, so on a light page one too pale is darkened, and on a dark
+  // page one too dark is lightened. null for no colour, or anything but #rrggbb.
+  function luminance(r, g, b) {
+    return (0.2126 * r + 0.7152 * g + 0.0722 * b) / 255;
+  }
+
+  function readable(color) {
+    var m = /^#([0-9a-f]{2})([0-9a-f]{2})([0-9a-f]{2})$/i.exec(color || "");
+    if (!m) return null;
+    var rgb = [parseInt(m[1], 16), parseInt(m[2], 16), parseInt(m[3], 16)];
+    var bg = (getComputedStyle(document.body).backgroundColor.match(/[0-9.]+/g) || [255, 255, 255]).map(Number);
+    var lightPage = luminance(bg[0], bg[1], bg[2]) > 0.5;
+    var l = luminance(rgb[0], rgb[1], rgb[2]);
+    var mix = function (to, share) {
+      return rgb.map(function (c) { return Math.round(c + (to - c) * share); });
+    };
+    if (lightPage && l > 0.55) rgb = mix(0, Math.min(0.6, (l - 0.4) / l));
+    else if (!lightPage && l < 0.3) rgb = mix(255, 0.45);
+    return "rgb(" + rgb.join(", ") + ")";
+  }
+
   function message(m, prev) {
     var first = !prev || prev.name !== m.name || m.at - prev.at > GROUP_S || !!m.reply;
     var box = el("div", "chatroom-msg" + (first ? " first" : ""));
     if (m.reply) box.appendChild(el("div", "chatroom-reply", "↪ " + m.reply.name + ": " + m.reply.text));
     if (first) {
       var head = el("div", "chatroom-head");
-      head.appendChild(el("span", "chatroom-name", m.name));
+      var name = el("span", "chatroom-name", m.name);
+      var color = readable(m.color);
+      if (color) name.style.color = color;
+      head.appendChild(name);
       var when = el("span", "chatroom-time", etClock(m.at * 1000) + " ET" + (m.app ? " · from the app" : ""));
       when.title = new Date(m.at * 1000).toLocaleString();
       head.appendChild(when);
