@@ -92,13 +92,13 @@ class RemoteDataTest(unittest.TestCase):
 
     def test_forwards_with_query_and_cookie(self):
         session = FakeSession()
-        mw = RemoteData(local_app, Remote("http://mint:8788/", "tok", session=session))
+        mw = RemoteData(local_app, Remote("http://recorder-pc:8788/", "tok", session=session))
         status, headers, body = call(mw, "/api/m/flow/minutes", query=b"symbol=SPX&since=5")
         self.assertEqual((status, body), (200, b'{"ok": true}'))
         self.assertEqual(headers[b"content-type"], b"application/json")
         self.assertNotIn(b"set-cookie", headers)
         method, url, kw = session.calls[0]
-        self.assertEqual((method, url), ("GET", "http://mint:8788/api/m/flow/minutes?symbol=SPX&since=5"))
+        self.assertEqual((method, url), ("GET", "http://recorder-pc:8788/api/m/flow/minutes?symbol=SPX&since=5"))
         self.assertEqual(kw["cookies"], {"od_phone": "tok"})
 
     def test_the_recorder_tab_goes_remote_changes_included(self):
@@ -112,34 +112,34 @@ class RemoteDataTest(unittest.TestCase):
 
     def test_a_recorder_change_is_sent_with_its_body(self):
         session = FakeSession()
-        mw = RemoteData(local_app, Remote("http://mint:8788", "tok", session=session))
+        mw = RemoteData(local_app, Remote("http://recorder-pc:8788", "tok", session=session))
         status, _, _ = call(mw, "/api/m/recorder/symbols", method="PUT", body=b'{"combos": []}',
                             headers=[(b"content-type", b"application/json")])
         self.assertEqual(status, 200)
         method, url, kw = session.calls[0]
-        self.assertEqual((method, url, kw["data"]), ("PUT", "http://mint:8788/api/m/recorder/symbols",
+        self.assertEqual((method, url, kw["data"]), ("PUT", "http://recorder-pc:8788/api/m/recorder/symbols",
                                                      b'{"combos": []}'))
         self.assertEqual(kw["headers"]["content-type"], "application/json")
         self.assertEqual(kw["cookies"], {"od_phone": "tok"})
 
     def test_other_paths_and_changes_stay_local(self):
         session = FakeSession()
-        mw = RemoteData(local_app, Remote("http://mint:8788", "tok", session=session))
+        mw = RemoteData(local_app, Remote("http://recorder-pc:8788", "tok", session=session))
         self.assertEqual(call(mw, "/api/m/gex/snapshot")[2], b"local")
         self.assertEqual(call(mw, "/api/m/flow/minutes", method="POST")[2], b"local")
         self.assertEqual(session.calls, [])
 
     def test_the_other_copys_refusal_is_passed_on(self):
         session = FakeSession(FakeResponse(401, b'{"error": "not paired"}'))
-        mw = RemoteData(local_app, Remote("http://mint:8788", "old", session=session))
+        mw = RemoteData(local_app, Remote("http://recorder-pc:8788", "old", session=session))
         self.assertEqual(call(mw, "/api/m/flow/recorded")[0], 401)
 
     def test_unreachable(self):
         session = FakeSession(error=requests.ConnectionError("down"))
-        mw = RemoteData(local_app, Remote("http://mint:8788", "tok", session=session))
+        mw = RemoteData(local_app, Remote("http://recorder-pc:8788", "tok", session=session))
         status, _, body = call(mw, "/api/m/flow/recorded")
         self.assertEqual(status, 502)
-        self.assertIn(b"reach mint", body)
+        self.assertIn(b"reach recorder-pc", body)
 
 
 class SwitchTest(unittest.TestCase):
@@ -152,11 +152,11 @@ class SwitchTest(unittest.TestCase):
 
     def test_switched_off_reads_stay_local_and_the_choice_is_kept(self):
         session = FakeSession()
-        remote = Remote("http://mint:8788", "tok", self.path, session)
+        remote = Remote("http://recorder-pc:8788", "tok", self.path, session)
         remote.set_enabled(False)
         self.assertEqual(call(RemoteData(local_app, remote), "/api/m/flow/minutes")[2], b"local")
         self.assertEqual(session.calls, [])
-        self.assertFalse(Remote("http://mint:8788", "tok", self.path).enabled)   # after a restart
+        self.assertFalse(Remote("http://recorder-pc:8788", "tok", self.path).enabled)   # after a restart
         remote.set_enabled(True)
         self.assertEqual(call(RemoteData(local_app, remote), "/api/m/flow/minutes")[0], 200)
 
@@ -238,13 +238,13 @@ class PairingTest(unittest.TestCase):
             self.assertIn(said, str(e.exception))
             self.assertFalse(remote.configured)
         with self.assertRaises(ValueError):
-            Remote("http://mint:8788", "tok", secrets=self.secrets).pair(self.LINK)   # settings.toml wins
+            Remote("http://recorder-pc:8788", "tok", secrets=self.secrets).pair(self.LINK)   # settings.toml wins
 
     def test_settings_win_over_a_pairing(self):
         Remote(path=self.path, session=FakeSession(FakeResponse(200, b'{"token": "t"}')),
                secrets=self.secrets).pair(self.LINK)
-        remote = Remote("http://mint:8788", "tok", self.path, secrets=self.secrets)
-        self.assertEqual((remote.url, remote.token, remote.source), ("http://mint:8788", "tok", "settings"))
+        remote = Remote("http://recorder-pc:8788", "tok", self.path, secrets=self.secrets)
+        self.assertEqual((remote.url, remote.token, remote.source), ("http://recorder-pc:8788", "tok", "settings"))
 
     def test_routes(self):
         session = FakeSession(FakeResponse(200, b'{"token": "t"}'))
@@ -257,12 +257,12 @@ class PairingTest(unittest.TestCase):
         self.assertFalse(c.delete("/api/remote").json()["configured"])
 
     def test_get_json(self):
-        remote = Remote("http://mint:8788", "tok", session=FakeSession(FakeResponse(200, b'{"a": 1}')))
+        remote = Remote("http://recorder-pc:8788", "tok", session=FakeSession(FakeResponse(200, b'{"a": 1}')))
         self.assertEqual(remote.get_json("/api/m/ai/part", {"name": "flow"}), {"a": 1})
         for response, error in ((FakeResponse(401), None), (FakeResponse(500), None),
                                 (None, requests.ConnectionError())):
             with self.assertRaises(RemoteError):
-                Remote("http://mint:8788", "tok", session=FakeSession(response, error)).get_json("/x")
+                Remote("http://recorder-pc:8788", "tok", session=FakeSession(response, error)).get_json("/x")
 
 
 if __name__ == "__main__":
