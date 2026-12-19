@@ -142,9 +142,9 @@ week. How it works: `server/license.py`.
 Add each account on the **Connections** tab: pick the provider, enter your
 key, **Test**, **Save**. That's the normal way, for everyone.
 
-- Keys go into Windows Credential Manager (or your OS's own key store),
-  encrypted under your login, never into a file. The page never shows a key
-  again; it only says whether one is set.
+- Keys go into your operating system's own credential store, encrypted
+  under your login, never into a file. The page never shows a key again; it
+  only says whether one is set.
 - Removing a connection removes its key. Uninstalling the Windows app asks
   whether to remove your keys and data too.
 - The app uses one list of connections at a time: the Connections tab's,
@@ -161,47 +161,6 @@ yourself afterwards.
 Each tab's price chart takes its bars from the connection set for bars;
 for a symbol that one can't chart (Tradier has no futures), from another
 connection that has bars, such as tastytrade.
-
-**TOS RTD** needs no key. It reads quotes and option chains from
-thinkorswim running on the same Windows PC, through the RTD server
-thinkorswim installs for Excel, so thinkorswim must be open and logged in.
-Its license is for non-professional use. It provides no 5-minute bars and
-no time & sales for the recorder, so pair it with another connection for
-those. The first time a chain is opened takes a few seconds while
-thinkorswim is asked which strikes exist; after that it is live. It
-watches the 100 listed strikes nearest the price per expiration (a setting
-on the Connections tab), and only their bid, ask, last, volume and open
-interest: the IV the Chain tab shows is solved from the bid and ask. It also
-reads futures (type `/ES`, `/NQ`, `/CL`, `/ZB`, ...) and the options on the
-equity-index futures: `/ES`, `/NQ`, `/RTY`, `/MES`, `/MNQ`, for GEX and the
-chain, priced off the future at its own multiplier (50 per point for `/ES`).
-As with SPX and SPXW, root `ESW` (`NQW`, ...) is the afternoon-settled
-weeklies and month-ends, `ES` (`NQ`, ...) the morning-settled quarterlies.
-A future's day runs 18:00 to 17:00 ET, so from Sunday evening the Exposure tab
-shows Monday's session and Monday's options as 0DTE, and refreshes while
-futures trade.
-
-**IBKR** needs no key either. It reads quotes, option chains and bars from
-IB Gateway (or Trader Workstation) open and logged in on the same PC, through
-the TWS API, so you log in to IBKR there, never in this app. In IB Gateway's
-API settings keep "Read-Only API" ticked and 127.0.0.1 a trusted IP (in TWS,
-also tick "Enable ActiveX and Socket Clients"), and on the Connections tab
-pick its port: IB Gateway 4001 live, 4002 paper; TWS 7496 live, 7497 paper.
-Turning on IB Gateway's auto restart means logging in once a week rather
-than every day. Prices come from your own IBKR market data subscriptions
-(OPRA for US options, the CBOE index data for SPX); without them they are 15
-minutes late, or missing. IBKR streams only about 100 contracts at once, so
-chains are read in batches (the strikes and lines settings): a big view such
-as GEX on "All" refreshes more slowly than with other sources. It also reads
-futures and the options on `/ES`, `/NQ`, `/RTY`, `/MES` and `/MNQ`. Its time &
-sales for the recorder is partial: the recorder holds its contracts' lines all
-day, so it records only the strikes nearest the money (80 lines, the default,
-is about 39 strikes on one chain), and while it records GEX reads chains in
-smaller batches. You split your lines between the two on the Connections tab
-(0 time & sales lines turns it off), and another connection with time & sales
-is used first unless you pick IBKR for it. The recorder connects to IB Gateway
-with the next two client IDs. IBKR is also the source for the Flow tab's
-order book, from your IBKR depth-of-market subscriptions.
 
 **Yahoo Finance** needs no account or key, for when you have no brokerage
 connection yet. It is off until you add it on the Connections tab. It is
