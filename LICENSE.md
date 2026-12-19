@@ -7,6 +7,9 @@
 - Nothing it shows, including AI output, is financial advice. It can't place
   trades. Your decisions are your own.
 - Data and calculations can be wrong or late. Check before you rely on them.
+- Open Dashboard is an independent project, not affiliated with, endorsed by
+  or sponsored by any broker, data provider, exchange or AI provider it
+  connects to. Their names and trademarks belong to their owners.
 - You connect your own accounts and must follow those providers' terms,
   including not sharing their data with anyone else.
 - Privacy: it collects no usage data and has no analytics. It talks to the

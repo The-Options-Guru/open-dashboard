@@ -687,6 +687,9 @@
         "accounts. Free and open source (GNU GPL v3). Nothing leaves this computer except the calls to " +
         "those services, the Discord sign-in and members' chat if you use them, and a look for a newer " +
         "version of the app."));
+      intro.appendChild(el("p", "hint", "An independent project: not affiliated with, endorsed by or sponsored " +
+        "by any broker, data provider, exchange or AI provider it connects to. Their names and trademarks " +
+        "belong to their owners."));
       var table = el("table", "conn-table");
       table.appendChild(place("Your folder", about.where.folder));
       // settings.toml is optional: listed only where there is one.
