@@ -403,10 +403,11 @@ class Updates:
 
     # -- looking --------------------------------------------------------------
 
-    def _manifest_url(self) -> str:
+    def _manifest_url(self, channel: str | None = None) -> str:
+        channel = channel or self.channel
         if self.service:
-            return f"{self.service}/update/{self.platform}/{self.channel}"
-        where = "latest/download" if self.channel == CHANNELS[0] else f"download/{BETA_TAG}"
+            return f"{self.service}/update/{self.platform}/{channel}"
+        where = "latest/download" if channel == CHANNELS[0] else f"download/{BETA_TAG}"
         return f"{self.releases}/{where}/{manifest_name(self.platform)}"
 
     def _file_url(self, version: str, file: str) -> str:
@@ -426,6 +427,10 @@ class Updates:
         found, problem = None, ""
         try:
             res = self._fetch(self._manifest_url())
+            if res.status_code == 404 and self.channel != CHANNELS[0] and not self.service:
+                # No beta release on GitHub: a beta copy follows the regular
+                # releases rather than hearing of none (it was stuck on 0.9.78).
+                res = self._fetch(self._manifest_url(CHANNELS[0]))
             if res.status_code == 404:
                 pass   # nothing published for this system
             elif res.status_code != 200:

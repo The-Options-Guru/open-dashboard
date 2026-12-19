@@ -105,6 +105,21 @@ class GitHubTest(unittest.TestCase):
         u.check()
         self.assertEqual(u.status()["available"]["version"], "0.9.19")
 
+    def test_a_beta_copy_with_no_beta_release_follows_the_regular_ones(self):
+        self.get_beta = self.get
+        def no_beta(url, timeout=None, stream=False):
+            if "/download/beta/" in url:
+                self.asked.append(url)
+                return Response(404)
+            return self.get_beta(url, timeout, stream)
+        u = updates.Updates(Path(self._tmp.name) / "b", {"updates": {"channel": "beta"}}, frozen=True, get=no_beta,
+                            public_key=PUBLIC, version="0.9.17", platform="windows",
+                            launch=lambda path, log: None, releases=self.REL)
+        u.check()
+        self.assertEqual(u.status()["available"]["version"], "0.9.18")
+        self.assertEqual(self.asked[-2:], [f"{self.REL}/download/beta/OpenDashboard-update-windows.txt",
+                                           f"{self.REL}/latest/download/OpenDashboard-update-windows.txt"])
+
     def test_nothing_published_yet_is_no_problem(self):
         self.manifest = None   # a private repository, or no release yet: 404
         u = self.make()
