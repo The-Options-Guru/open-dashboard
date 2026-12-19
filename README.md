@@ -177,7 +177,7 @@ equity-index futures: `/ES`, `/NQ`, `/RTY`, `/MES`, `/MNQ`, for GEX and the
 chain, priced off the future at its own multiplier (50 per point for `/ES`).
 As with SPX and SPXW, root `ESW` (`NQW`, ...) is the afternoon-settled
 weeklies and month-ends, `ES` (`NQ`, ...) the morning-settled quarterlies.
-A future's day runs 18:00 to 17:00 ET, so from Sunday evening the GEX tab
+A future's day runs 18:00 to 17:00 ET, so from Sunday evening the Exposure tab
 shows Monday's session and Monday's options as 0DTE, and refreshes while
 futures trade.
 
@@ -200,7 +200,8 @@ is about 39 strikes on one chain), and while it records GEX reads chains in
 smaller batches. You split your lines between the two on the Connections tab
 (0 time & sales lines turns it off), and another connection with time & sales
 is used first unless you pick IBKR for it. The recorder connects to IB Gateway
-with the next two client IDs. Not yet tried against a real IB Gateway.
+with the next two client IDs. IBKR is also the source for the Flow tab's
+order book, from your IBKR depth-of-market subscriptions.
 
 **Yahoo Finance** needs no account or key, for when you have no brokerage
 connection yet. It is off until you add it on the Connections tab. It is
@@ -231,10 +232,12 @@ key and nothing leaving it, or Ollama's cloud models through the same app
   question about what to buy, sell or size. Every reply is marked
   "Analysis, not advice".
 - You see what is sent. Tick boxes choose what goes with your questions,
-  for the symbol and expiration selected: the **GEX** tab's levels and
-  strikes, the **Flow** tab's recorded buying and selling and largest
-  orders, the **Chain** tab's prices and open interest. The *What is sent*
-  box shows the exact text first.
+  for the symbol and expiration selected: the **Exposure** tab's levels and
+  strikes, the **Flow** tab's recorded buying and selling, order flow and
+  largest orders, the **Chain** tab's prices and open interest, and the news,
+  insider trades, earnings, economic calendar and odds. The *What is sent*
+  box shows the exact text first. Each tab also has an **Ask AI** box for
+  questions about that tab alone.
 - Only market data goes. Never your keys, settings, files or anything else
   from your computer. The model has no tools: it can't fetch, change or
   trade anything.
@@ -258,45 +261,41 @@ source, your settings and data stay in this folder (`config/`, `data/`,
 ## Recording the tape (optional)
 
 The Flow tab's aggressor-flow chart and large orders come from a recorder that
-streams every 0DTE print with the bid/ask at that moment. The dashboard runs it
-for you: while the dashboard is open it records every weekday 09:20-16:05 ET,
-from the connection that provides `trade_stream`, for the symbols you add on
-the **Recorder** tab (nothing until you do). That tab shows what it's doing,
-lets you change the symbols, and keeps the stored tape in check. See
-`recorder/README.md`, including recording on a second machine.
+streams every print with the bid/ask at that moment. The dashboard runs it
+for you while it's open, on weekdays, over the hours you set on the
+**Recorder** tab (regular, extended or overnight), from the connection that
+provides `trade_stream`, for the symbols you add there (nothing until you do).
+That tab shows what it's doing, lets you change the symbols and hours, and
+keeps the stored tape in check. To record on a computer that stays on and
+watch on another, pair them on the About tab (Help: *Recording on another
+computer*). See also `recorder/README.md`.
 
 Everything stored is labelled with the connection it came from, so two data
 accounts recording the same symbols are kept apart and can be compared; the
 Flow tab offers a Source choice when there is more than one.
 
-## Building the Windows app
+## Building the installers yourself
+
+On the system you're building for (none can build another's), from a
+copy of the source:
 
     python packaging/build.py --installer
 
-Builds `build/dist/OpenDashboard/OpenDashboard.exe`, which runs without
-Python, in a venv of its own, checks it from an empty user folder, and
-makes `build/installer/OpenDashboard-<version>-Windows-Setup.exe` (needs Inno Setup
-6: `winget install JRSoftware.InnoSetup`). Run it with the Python the app
-should ship with (3.11). Installed, the app keeps your settings and data in
-`%LOCALAPPDATA%\OpenDashboard` instead of this folder; uninstalling asks
-whether to remove them and your keys too. The version is in
-`core/version.py`.
+It runs the tests, freezes the app with its own Python, checks that it
+starts, and makes the installer in `build/installer/`:
 
-## Status
+| System | Makes | Also needs |
+|---|---|---|
+| Windows | `OpenDashboard-<version>-Windows-Setup.exe` | Python 3.11, [Inno Setup 6](https://jrsoftware.org/isinfo.php) (`winget install JRSoftware.InnoSetup`) |
+| Mac | `OpenDashboard-<version>-Mac-Apple-Silicon.dmg` | Python 3.11 from python.org ([docs/mac-build.md](docs/mac-build.md)) |
+| Linux | `OpenDashboard-<version>-Linux-Ubuntu-Mint.deb` and `-Linux-Other.tar.gz` | Python 3.12 and the system libraries in [docs/linux-build.md](docs/linux-build.md) |
 
-- Working: GEX by strike, levels (gamma flip, call/put walls), price chart,
-  term-structure heatmap, IV skew, volume flow, session trend, aggressor flow
-  and large orders (with the recorder running), an option chain table, the AI
-  tab. Connectors: Tradier (everything), tastytrade (quotes, option chains,
-  options time & sales, 5-minute bars including futures), TOS RTD (quotes and option chains from thinkorswim
-  running on your PC, no keys), Schwab (quotes, option chains including
-  options on /ES, /NQ, /RTY, /MES and /MNQ, 5-minute bars including
-  futures; log in from the
-  Connections tab once a week), IBKR (quotes, option chains, bars and
-  near-the-money time & sales from IB Gateway running on your PC, no keys;
-  not yet tried against a real IB Gateway), Yahoo Finance (delayed, no key, opt-in),
-  OpenRouter, Google AI Studio, Anthropic, OpenAI and Ollama (AI models).
-- Not yet: more connectors, DEX/vanna/charm, the scanner.
+GitHub Actions builds all three on every version tag
+(`.github/workflows/build.yml`); how a release goes out is in
+[docs/releasing.md](docs/releasing.md). The version is in `core/version.py`.
+Installed, the app keeps your settings and data in your own folder
+(`%LOCALAPPDATA%\OpenDashboard` on Windows), not beside the program;
+uninstalling asks whether to remove them and your keys too.
 
 ## Layout
 
@@ -305,11 +304,14 @@ whether to remove them and your keys too. The version is in
     modules/     one folder per tab (module.toml, optional api.py, web/); see docs/writing-a-module.md
     server/      local web server: the shell, the modules and the /api/* routes they call
     recorder/    optional time & sales recorder, from any connection with a trade stream
-    tests/       python -m unittest discover -s tests -t .
+    tests/       python -m pytest
     web/         the shell: header and tab bar (plain HTML/CSS/JS, no build step)
     config/      settings.example.toml -> copy to settings.toml (optional)
-    packaging/   the Windows build: build.py, the PyInstaller spec, the exe's entry point, the installer script
-    docs/        writing-a-connector.md, writing-a-module.md; tape-notes.md (why the recorder works the way it does)
+    packaging/   the builds: build.py, the PyInstaller spec, the app's entry point, the Windows installer
+                 script, and release.py, which signs a GitHub release for the apps' updates
+    docs/        writing-a-connector.md, writing-a-module.md, releasing.md, the Mac and Linux builds,
+                 screenshots.md; tape-notes.md (why the recorder works the way it does)
+    .github/     the GitHub Actions workflows: tests on each push, installers on each version tag
 
 ## License
 
