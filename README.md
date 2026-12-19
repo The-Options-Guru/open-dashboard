@@ -36,7 +36,9 @@ option chains from another, the live tape from a third. Each tab asks for a
 *kind* of data (option chains, quotes, a trade stream), never a vendor, so
 everything works with any source that provides it. On the **Connections**
 tab, *Who provides what* lets you pick the source for each kind when more
-than one can.
+than one can. When the one you picked doesn't cover futures (Tradier
+doesn't), the app uses another of your connections that does, such as
+tastytrade or IBKR, for `/ES` and the like.
 
 No account at all? Start with the free, delayed sources (Cboe, Yahoo) and
 add a broker later.
@@ -157,10 +159,6 @@ over the file. Keys in that file are plain text. It is read only until you
 first save on the Connections tab, which copies its connections and keys into
 the key store and leaves the file untouched: delete the keys from it
 yourself afterwards.
-
-Each tab's price chart takes its bars from the connection set for bars;
-for a symbol that one can't chart (Tradier has no futures), from another
-connection that has bars, such as tastytrade.
 
 ## The AI tab
 
