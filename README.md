@@ -162,14 +162,6 @@ Each tab's price chart takes its bars from the connection set for bars;
 for a symbol that one can't chart (Tradier has no futures), from another
 connection that has bars, such as tastytrade.
 
-**Yahoo Finance** needs no account or key, for when you have no brokerage
-connection yet. It is off until you add it on the Connections tab. It is
-unofficial: Yahoo has no API, its terms are for personal use, and it can
-stop working whenever Yahoo changes its site. Quotes, option chains and
-5-minute bars are delayed (options about 15 minutes) and come without
-greeks, so IV and gamma are solved from the bid and ask. No futures, and no
-time & sales for the recorder.
-
 ## The AI tab
 
 Ask about the data on screen and get an explanation, through your own AI
