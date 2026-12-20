@@ -24,10 +24,11 @@ Rules that are easy to undo:
     from before; let one into a range bar and it ends the bar on a price
     nobody was trading at then. One away from its own quote by more than a
     tick still counts as volume (`off`), with no side, and an order made of
-    them is a block with no direction. Only those: a sweep on an exchange
-    prints beyond the quote stamped before it, and is the order most worth
-    seeing (on /ES and /NQ the first version of this rule dropped 128 and
-    411 of a day's large orders that way).
+    them is a block with no direction. So does a stock's print on any venue
+    far outside its quote (LATE_FAR): feeds don't always name the venue.
+    Not a near one: a sweep on an exchange prints beyond the quote stamped
+    before it, and is the order most worth seeing (on /ES and /NQ the first
+    version of this rule dropped 128 and 411 of a day's large orders that way).
   - **A bar never spans time not recorded.** When the recorder was off, the
     bar in progress ends and the next starts fresh, marked `gapBefore`;
     an order's outcome across such a hole is unknown, never a guess.
@@ -94,15 +95,28 @@ def day_start_ms(day: str, futures: bool) -> int:
 # 2026-11-25: 2.6M shares at $718.53 with SPY at $703, docs/feed-measurements.md).
 # Keep in step with recorder/pusher.py OFF_EXCHANGE.
 LATE_EXCH = ("D", "FINRA")
+# A stock's print this far outside its own quote is a late report whatever
+# venue it names: the larger of 25 cents and 0.04% of the price (SPY ~29c).
+# tastytrade names every SPY print "Q", its FINRA reports too (2026-12-18:
+# 127k-share prints at $716.43 all afternoon with SPY at $726), and IBKR sent
+# a 460k block on "CHX" 41c under the bid (09:59:37). An exchange sweep
+# prints beyond the quote stamped before it by a few cents, not this far.
+# Not for futures (a fast /ES sweep can run that far) nor in AUCTION_WINDOWS
+# (NVDA's opening cross 2026-12-18: 11.2M shares 46c over the pre-open
+# quote, a real price). Keep in step with recorder/pusher.py LATE_FAR_*.
+LATE_FAR = 0.25
+LATE_FAR_SHARE = 0.0004
 
 
-def side_of(side: str, price: float, bid, ask, tick: float, exch: str = "") -> int:
-    """1 bought, -1 sold, 0 neither; None for an off-exchange print away
-    from its own quote by more than a tick (a late report: no side, no
-    price move)."""
-    if exch in LATE_EXCH and bid is not None and ask is not None and ask >= bid > 0:
-        slack = max(tick, 1e-9) + 1e-9
-        if price > ask + slack or price < bid - slack:
+def side_of(side: str, price: float, bid, ask, tick: float, exch: str = "", far: bool = True) -> int:
+    """1 bought, -1 sold, 0 neither; None for a late report: an off-exchange
+    print away from its own quote by more than a tick, or a stock's print
+    on any venue more than LATE_FAR away (no side, no price move)."""
+    if bid is not None and ask is not None and ask >= bid > 0:
+        out = max(price - ask, bid - price)
+        if exch in LATE_EXCH and out > max(tick, 1e-9) + 1e-9:
+            return None
+        if far and out > max(LATE_FAR, price * LATE_FAR_SHARE) + 1e-9:
             return None
     return 1 if side in BUY else -1 if side in SELL else 0
 
@@ -248,6 +262,11 @@ class DayState:
             midnight = int(datetime.fromisoformat(day).replace(tzinfo=ET).timestamp() * 1000)
             self.auctions = [(midnight + a * 1000, midnight + b * 1000) for a, b in AUCTION_WINDOWS]
 
+    def far(self, ts: int) -> bool:
+        """Whether side_of's LATE_FAR rule applies to a print at `ts`: a
+        stock's, outside its auctions."""
+        return not self.futures and not any(a <= ts < b for a, b in self.auctions)
+
     # -- reading ---------------------------------------------------------
 
     def _rows(self, db, after: int, upto: int):
@@ -295,7 +314,7 @@ class DayState:
         for ts, price, sz, side, bid, ask, exch in self._rows(db, self.start - 1, self.through):
             if prev is not None and not self.coverage.whole(prev, ts):
                 rb.gap()
-            rb.add(ts, price, sz, side_of(side, price, bid, ask, tick, exch), eps)
+            rb.add(ts, price, sz, side_of(side, price, bid, ask, tick, exch, self.far(ts)), eps)
             prev = ts
             if rb.count() > MAX_BARS:
                 return None
@@ -310,7 +329,7 @@ class DayState:
         if self.futures:
             self._step(price)
         tick = self.tick or 0.01
-        s = side_of(side, price, bid, ask, tick, exch)
+        s = side_of(side, price, bid, ask, tick, exch, self.far(ts))
         if self.last_ts is not None and ranges and not self.coverage.whole(self.last_ts, ts):
             for rb in ranges:
                 rb.gap()

@@ -34,6 +34,8 @@ import sqlite3
 import time
 import urllib.error
 import urllib.request
+from datetime import datetime, timedelta
+from zoneinfo import ZoneInfo
 
 from store import LEGACY_ROOT, migrate, multiplier
 
@@ -44,6 +46,17 @@ SIDES = ("ask", "near_ask", "mid", "near_bid", "bid", "none")
 # IBKR. Keep in step with server/prints.py LATE_EXCH.
 OFF_EXCHANGE = ("D", "FINRA")
 LATE_SLACK = 0.010001   # one cent, plus float noise
+# A stock's print on any venue this far outside its quote is a late report
+# too: the larger of 25 cents and 0.04% of the price. Not a future's, nor one
+# in the auction seconds. Keep in step with server/prints.py LATE_FAR and
+# AUCTION_WINDOWS, which say why.
+LATE_FAR = 0.25
+LATE_FAR_SHARE = 0.0004
+AUCTION_WINDOWS = ((9 * 3600 + 30 * 60, 9 * 3600 + 30 * 60 + 10), (16 * 3600, 16 * 3600 + 5))
+ET = ZoneInfo("America/New_York")
+# Raised when a stock minute's levels are built differently, so the backfill
+# window is re-sent once in the new way (2: LATE_FAR, 2026-12-19).
+STOCK_UPLOAD_FORMAT = 2
 MINUTE_MS = 60_000
 # How long after a minute ends before it is treated as complete. Prints arrive
 # within ~50 ms of their timestamp (measured), so this is generous.
@@ -559,13 +572,23 @@ def stock_levels(db, symbol, start_ms, end_ms):
     quote, as server/prints.py side_of) is in the print count but at no
     level: it traded at that price some other time, so it gives no side and
     mustn't stretch the footprint to a price nobody traded at then (SPY
-    2026-11-25: 2.6M shares at $718.53 with SPY at $703)."""
+    2026-11-25: 2.6M shares at $718.53 with SPY at $703). So is a stock's
+    print on any venue more than LATE_FAR outside its quote (SPY 2026-12-18:
+    a 460k block on CHX 41c under the bid, and tastytrade naming its FINRA
+    reports "Q")."""
+    if symbol.startswith("/"):
+        far = "0"
+    else:
+        spans = auction_spans(start_ms, end_ms)
+        far = "1" + "".join(f" AND NOT (ts_ms >= {a} AND ts_ms < {b})" for a, b in spans)
     rows = db.execute(
         f"""SELECT (ts_ms / 60000) * 60000 AS m, CAST(ROUND(price * 100) AS INTEGER) AS cents, side,
                   SUM(size * seen), SUM(seen),
-                  (exch IN ({",".join("?" * len(OFF_EXCHANGE))}) AND bid IS NOT NULL AND ask IS NOT NULL
-                   AND bid > 0 AND ask >= bid
-                   AND (price > ask + {LATE_SLACK} OR price < bid - {LATE_SLACK})) AS late
+                  (bid IS NOT NULL AND ask IS NOT NULL AND bid > 0 AND ask >= bid
+                   AND ((exch IN ({",".join("?" * len(OFF_EXCHANGE))})
+                         AND (price > ask + {LATE_SLACK} OR price < bid - {LATE_SLACK}))
+                        OR ({far} AND (price > ask + MAX({LATE_FAR}, price * {LATE_FAR_SHARE}) + 1e-9
+                                       OR price < bid - MAX({LATE_FAR}, price * {LATE_FAR_SHARE}) - 1e-9)))) AS late
              FROM stock_prints
             WHERE symbol = ? AND ts_ms >= ? AND ts_ms < ?
             GROUP BY m, cents, side, late""", (*OFF_EXCHANGE, symbol, start_ms, end_ms)).fetchall()
@@ -580,6 +603,19 @@ def stock_levels(db, symbol, start_ms, end_ms):
         row[1 + SIDES.index(side)] += int(shares)
         prints[0] += int(seen)
     return {m: ([levels[c] for c in sorted(levels)], prints[0]) for m, (levels, prints) in by_minute.items()}
+
+
+def auction_spans(start_ms, end_ms):
+    """A stock's auction seconds (AUCTION_WINDOWS), as [from, to) epoch ms,
+    on every ET day that [start_ms, end_ms) touches."""
+    day = datetime.fromtimestamp(start_ms / 1000, ET).date()
+    last = datetime.fromtimestamp(end_ms / 1000, ET).date()
+    out = []
+    while day <= last:
+        midnight = int(datetime(day.year, day.month, day.day, tzinfo=ET).timestamp() * 1000)
+        out += [(midnight + a * 1000, midnight + b * 1000) for a, b in AUCTION_WINDOWS]
+        day += timedelta(days=1)
+    return out
 
 
 def build_stock_minutes(db, symbol, start_ms, end_ms):
@@ -837,14 +873,16 @@ def _catch_up_format(db, cfg):
     progress so this push re-sends the backfill window in the new one. Once
     per target: the version is written straight away, so a failed re-send
     carries on from its watermarks like any other."""
-    row = db.execute("SELECT version FROM upload_format WHERE target = ?", (cfg.ingest_url,)).fetchone()
-    if row and row[0] >= UPLOAD_FORMAT:
-        return
-    with db:
-        db.execute("DELETE FROM uploads WHERE target = ?", (cfg.ingest_url,))
-        db.execute("""INSERT INTO upload_format (target, version) VALUES (?, ?)
-                      ON CONFLICT (target) DO UPDATE SET version = excluded.version""",
-                   (cfg.ingest_url, UPLOAD_FORMAT))
+    for key, version, table in ((cfg.ingest_url, UPLOAD_FORMAT, "uploads"),
+                                (cfg.ingest_url + "#stock", STOCK_UPLOAD_FORMAT, "stock_uploads")):
+        row = db.execute("SELECT version FROM upload_format WHERE target = ?", (key,)).fetchone()
+        if row and row[0] >= version:
+            continue
+        with db:
+            db.execute(f"DELETE FROM {table} WHERE target = ?", (cfg.ingest_url,))
+            db.execute("""INSERT INTO upload_format (target, version) VALUES (?, ?)
+                          ON CONFLICT (target) DO UPDATE SET version = excluded.version""",
+                       (key, version))
 
 
 def enabled(cfg):

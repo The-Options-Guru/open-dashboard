@@ -142,10 +142,57 @@ class StockUpload(unittest.TestCase):
                  share(T0 + 2, 786.53, 881_314, exch="FINRA"),        # IBKR: $15 above the quote
                  share(T0 + 3, 760.0, 5_000, exch="D"),               # Tradier's code, below it
                  share(T0 + 4, 771.41, 300, exch="FINRA"),            # a cent out: real, kept
-                 share(T0 + 5, 790.0, 200, exch="P"))                 # an exchange's sweep: kept
+                 share(T0 + 5, 771.45, 200, exch="P"))                # an exchange's sweep: kept
         levels, prints = pusher.stock_levels(self.db, "SPY", T0, T0 + MIN)[T0]
-        self.assertEqual([lv[0] for lv in levels], [771.4, 771.41, 790.0])
+        self.assertEqual([lv[0] for lv in levels], [771.4, 771.41, 771.45])
         self.assertEqual(prints, 5)
+
+    def test_a_print_far_outside_its_quote_is_late_on_any_venue(self):
+        # SPY 2026-12-18: tastytrade names its FINRA reports "Q"; IBKR sent a
+        # block on CHX 41c under the bid. Far is max(25c, 0.04%): ~31c here.
+        self.add(share(T0 + 1, 771.4, 100),                          # ask
+                 share(T0 + 2, 761.4255, 127_072),                    # $10 under, "Q"
+                 share(T0 + 3, 770.89, 460_000, exch="CHX"),          # 41c under the bid
+                 share(T0 + 4, 771.62, 300, exch="P"))                # 22c over: a sweep, kept
+        levels, prints = pusher.stock_levels(self.db, "SPY", T0, T0 + MIN)[T0]
+        self.assertEqual([lv[0] for lv in levels], [771.4, 771.62])
+        self.assertEqual(prints, 4)
+
+    def test_an_auction_print_far_from_the_pre_open_quote_is_kept(self):
+        # NVDA 2026-12-18: the opening cross, 46c over the pre-open quote.
+        from datetime import datetime
+        open_ms = int(datetime(2026, 12, 18, 9, 30, tzinfo=pusher.ET).timestamp() * 1000)
+        self.add(share(open_ms + 400, 772.0, 11_163_485),                # in the auction seconds
+                 share(open_ms + 20_000, 772.0, 500))                    # after them: late
+        levels, prints = pusher.stock_levels(self.db, "SPY", open_ms, open_ms + MIN)[open_ms]
+        self.assertEqual(levels, [[772.0, 11_163_485, 0, 0, 0, 0, 0]])
+        self.assertEqual(prints, 2)
+
+    def test_a_futures_print_far_outside_its_quote_is_kept(self):
+        self.add(share(T0 + 1, 6810.0, 40, bid=6805.0, ask=6805.25, symbol="/ES"))   # a fast sweep
+        levels, _ = pusher.stock_levels(self.db, "/ES", T0, T0 + MIN)[T0]
+        self.assertEqual([lv[0] for lv in levels], [6810.0])
+
+    def test_a_new_stock_format_resends_the_stock_once(self):
+        self.session(T0, T0 + 10 * MIN)
+        self.add(*(share(T0 + i * MIN + 1, 771.4, 100) for i in range(10)))
+        now = T0 + 10 * MIN + 10_000
+        pusher._catch_up_format(self.db, self.cfg)                   # as push_once does first
+        pusher.push_stock(self.db, self.cfg, "SPY", now)
+        pusher._catch_up_format(self.db, self.cfg)                   # current: nothing forgotten
+        self.sent.clear()
+        pusher.push_stock(self.db, self.cfg, "SPY", now)
+        self.assertEqual(self.sent, [])
+        # As if those went up from a recorder before STOCK_UPLOAD_FORMAT.
+        self.db.execute("DELETE FROM upload_format WHERE target LIKE '%#stock'")
+        self.db.commit()
+        pusher._catch_up_format(self.db, self.cfg)
+        pusher.push_stock(self.db, self.cfg, "SPY", now)
+        self.assertEqual(sum(len(b["minutes"]) for _, b in self.sent), 10, "the whole day again")
+        self.sent.clear()
+        pusher._catch_up_format(self.db, self.cfg)
+        pusher.push_stock(self.db, self.cfg, "SPY", now)
+        self.assertEqual(self.sent, [], "only once")
 
     def test_symbols_and_minutes_kept_apart(self):
         self.add(share(T0 + 1, 771.4, 100), share(T0 + MIN, 771.4, 3),

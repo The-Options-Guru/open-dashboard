@@ -255,6 +255,36 @@ class StockTests(unittest.TestCase):
         late = [o for o in r["orders"] if o["size"] == 881_314][0]
         self.assertEqual((late["side"], late.get("off")), (0, True))
 
+    def test_a_print_far_outside_its_quote_is_late_on_any_venue(self):
+        # SPY 2026-12-18: tastytrade's FINRA reports come as "Q", and IBKR
+        # sent a 460k block on CHX 41c under the bid.
+        t = et("11:00:00")
+        self.t.add("SPY", t, 750.00, 100, "ask", 749.99, 750.00, "Q")
+        self.t.add("SPY", t + 1000, 740.4255, 127_072, "bid", 749.99, 750.00, "Q")
+        self.t.add("SPY", t + 2000, 749.58, 460_000, "bid", 749.99, 750.00, "CHX")
+        self.t.add("SPY", t + 3000, 750.01, 100, "ask", 750.00, 750.01, "Q")
+        r = self.read(range_size=0.10, min_size=1)
+        self.assertEqual(len(r["bars"]), 1)
+        out = {o["size"]: o for o in r["orders"]}
+        for size in (127_072, 460_000):
+            self.assertEqual((out[size]["side"], out[size].get("off")), (0, True))
+        self.assertEqual(r["off"], 587_072)
+
+    def test_side_of_far_rule_is_for_stocks_only(self):
+        self.assertIsNone(prints.side_of("ask", 750.40, 749.99, 750.00, 0.01, "Q"))
+        self.assertEqual(prints.side_of("ask", 750.20, 749.99, 750.00, 0.01, "Q"), 1)
+        self.assertEqual(prints.side_of("ask", 6810.0, 6805.0, 6805.25, 0.25, "", far=False), 1)
+
+    def test_an_auction_print_far_from_the_pre_open_quote_keeps_its_price(self):
+        # NVDA 2026-12-18: the opening cross, 46c over the pre-open quote.
+        self.t.add("SPY", et("09:30:00", 400), 751.00, 11_163_485, "ask", 750.40, 750.50, "Q")
+        self.t.add("SPY", et("09:30:30"), 751.02, 100, "ask", 751.01, 751.02, "Q")
+        r = self.read(range_size=1.0, min_size=1)
+        out = {o["size"]: o for o in r["orders"]}
+        self.assertTrue(out[11_163_485]["auction"])
+        self.assertNotIn("off", out[11_163_485])
+        self.assertEqual(r["off"], 0)
+
     def test_a_sweep_beyond_the_quote_on_an_exchange_is_kept(self):
         t = et("11:00:00")
         self.t.add("SPY", t, 750.05, 5_000, "ask", 749.99, 750.00, "P")   # through the stamped quote
