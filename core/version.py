@@ -7,5 +7,5 @@ versions released on or before the day it was issued (server/license.py), so
 a newer RELEASED has the app renew it quietly at startup, which checks the
 member role again: nobody signs in again for a new version."""
 
-VERSION = "0.9.79"
+VERSION = "0.9.80"
 RELEASED = "2026-12-19"
