@@ -623,6 +623,18 @@ class TimeAndSales(StreamCase):
         self.assertIn(("SPY", "AllLast"), self.ib.tbt_cancelled)
         self.assertIn(("SPY", "BidAsk"), self.ib.tbt_cancelled)
 
+    def test_a_prints_special_conditions_ride_on_its_event(self):
+        from types import SimpleNamespace as NS
+        t = type("TickByTickAllLast", (), {})
+        def tick(cond):
+            k = t()
+            k.price, k.size, k.time, k.exchange, k.specialConditions = 500.5, 200.0, PRINT_MS, "FINRA", cond
+            return k
+        ticker = NS(bid=500.4, ask=500.5, tickByTicks=[tick("4 W"), tick("")])
+        a, b = ibkr._future_events("SPY", ticker, with_tick=False)
+        self.assertEqual(a["cond"], "4 W")
+        self.assertNotIn("cond", b)
+
     def test_no_slot_for_the_quotes_falls_back_to_the_lines_quote(self):
         ib = FakeStreamIB()
         ib.refuse_bidask = True

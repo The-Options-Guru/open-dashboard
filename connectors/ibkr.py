@@ -1025,6 +1025,13 @@ def _price(v) -> float | None:
     return f if f is not None and f > 0 else None
 
 
+def special_conditions(tick) -> str | None:
+    """A TickByTickAllLast's sale conditions, raw (the specialConditions
+    string), or None when it has none. recorder/ibkr_live.py keeps a copy."""
+    v = getattr(tick, "specialConditions", None)
+    return v if isinstance(v, str) and v else None
+
+
 # Stream kinds that also hold a tick-by-tick AllLast subscription: every
 # print of the future or stock itself.
 PRINT_KINDS = ("future", "stock")
@@ -1064,9 +1071,13 @@ def _future_events(symbol: str, ticker, with_tick: bool = True, quote: list | No
         if price is None or size is None or when is None:
             continue
         ts = int(when.timestamp() * 1000) if hasattr(when, "timestamp") else int(when)
-        out.append({"kind": "stock", "symbol": symbol, "ts_ms": ts, "price": price,
-                    "size": max(int(round(size)), 1), "bid": bid, "ask": ask,
-                    "exch": getattr(tk, "exchange", None) or None})
+        ev = {"kind": "stock", "symbol": symbol, "ts_ms": ts, "price": price,
+              "size": max(int(round(size)), 1), "bid": bid, "ask": ask,
+              "exch": getattr(tk, "exchange", None) or None}
+        cond = special_conditions(tk)
+        if cond:
+            ev["cond"] = cond
+        out.append(ev)
         last = (ts, price)
     if last and with_tick:
         out.append({"kind": "tick", "symbol": symbol, "ts_ms": last[0], "price": last[1]})

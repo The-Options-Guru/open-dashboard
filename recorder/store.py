@@ -108,7 +108,8 @@ CREATE TABLE IF NOT EXISTS stock_prints (
   side    TEXT    NOT NULL,   -- see classify.py
   seen    INTEGER NOT NULL DEFAULT 1,
   replay  INTEGER NOT NULL DEFAULT 0,
-  rx_ms   INTEGER NOT NULL
+  rx_ms   INTEGER NOT NULL,
+  cond    TEXT                -- the print's sale conditions as its feed sent them, raw; see migrate()
 );
 CREATE UNIQUE INDEX IF NOT EXISTS stock_prints_key ON stock_prints (symbol, ts_ms, price, size, bid, ask, exch);
 CREATE INDEX IF NOT EXISTS stock_prints_ts ON stock_prints (symbol, ts_ms);
@@ -203,6 +204,17 @@ def migrate(db):
     if "stocks" not in cols:
         db.execute("ALTER TABLE sessions ADD COLUMN stocks TEXT")
         db.commit()
+    # A share print's sale conditions, raw as the feed sent them: tastytrade's
+    # exchangeSaleConditions (UTP/CTA codes by position, "    " a regular
+    # sale; "@O X" a piece of Nasdaq's opening cross), IBKR's tick-by-tick
+    # specialConditions, Tradier's timesale `flag`. They say what a print is
+    # (average price, prior reference price, sold out of sequence...), which
+    # its price can only hint at: SPY 2026-12-18 carried 127k-share prints at
+    # $716.43 with SPY at $726. Added 2026-12-19, recorded only so far; NULL
+    # on older rows and when the feed sent none.
+    if "cond" not in {r[1] for r in db.execute("PRAGMA table_info(stock_prints)")}:
+        db.execute("ALTER TABLE stock_prints ADD COLUMN cond TEXT")
+        db.commit()
     if "taken_through" not in {r[1] for r in db.execute("PRAGMA table_info(oi_uploads)")}:
         db.execute("ALTER TABLE oi_uploads ADD COLUMN taken_through INTEGER")
         db.commit()
@@ -212,8 +224,8 @@ _VALS = "?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 1, ?, ?"
 _LIVE = (f"INSERT INTO prints ({_COLS}) VALUES ({_VALS}) "
          "ON CONFLICT (symbol, ts_ms, price, size, bid, ask, exch) DO UPDATE SET seen = seen + 1")
 _REPLAY = f"INSERT OR IGNORE INTO prints ({_COLS}) VALUES ({_VALS})"
-_STOCK_COLS = "symbol, ts_ms, price, size, bid, ask, exch, side, seen, replay, rx_ms"
-_STOCK_VALS = "?, ?, ?, ?, ?, ?, ?, ?, 1, ?, ?"
+_STOCK_COLS = "symbol, ts_ms, price, size, bid, ask, exch, side, seen, replay, rx_ms, cond"
+_STOCK_VALS = "?, ?, ?, ?, ?, ?, ?, ?, 1, ?, ?, ?"
 _STOCK_LIVE = (f"INSERT INTO stock_prints ({_STOCK_COLS}) VALUES ({_STOCK_VALS}) "
                "ON CONFLICT (symbol, ts_ms, price, size, bid, ask, exch) DO UPDATE SET seen = seen + 1")
 _STOCK_REPLAY = f"INSERT OR IGNORE INTO stock_prints ({_STOCK_COLS}) VALUES ({_STOCK_VALS})"
@@ -265,7 +277,7 @@ class Store:
     def add_stock(self, r, is_replay):
         """Queue an underlying's share print (classify.stock_row)."""
         args = (r["symbol"], r["ts_ms"], r["price"], r["size"], r["bid"], r["ask"],
-                r["exch"] or "", r["side"], 1 if is_replay else 0, r["rx_ms"])
+                r["exch"] or "", r["side"], 1 if is_replay else 0, r["rx_ms"], r.get("cond"))
         (self._stock_replay if is_replay else self._stock_live).append(args)
 
     def add_tick(self, t):

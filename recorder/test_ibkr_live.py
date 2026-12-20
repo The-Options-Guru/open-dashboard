@@ -122,6 +122,10 @@ class Trades(unittest.TestCase):
         self.assertEqual(stock_row(ev, 1)["side"], "none")
 
     def test_empty_ticks_are_dropped(self):
+        self.assertEqual(L.trade_event("NVDA", NS(price=150.0, size=5, exchange="FINRA", specialConditions="4 W"),
+                                       150.0, 150.02, 1)["cond"], "4 W")
+        self.assertNotIn("cond", L.trade_event("NVDA", NS(price=150.0, size=5, exchange="NASDAQ",
+                                                          specialConditions=""), 150.0, 150.02, 1))
         self.assertIsNone(L.trade_event("X", NS(price=-1, size=0, exchange=""), 1, 2, 1))
         self.assertIsNone(L.trade_event("X", NS(price=None, size=3, exchange=""), 1, 2, 1))
 

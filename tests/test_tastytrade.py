@@ -622,6 +622,16 @@ class NasdaqCrosses(unittest.TestCase):
     def test_the_field_is_requested(self):
         self.assertIn("exchangeSaleConditions", ttmod._TAS_FIELDS)
 
+    def test_a_prints_conditions_ride_on_its_event_raw(self):
+        under = {"NVDA": "NVDA"}
+        [ev] = [e for e in ttmod._events(self.tas("@ TW", 127_072.0, False), under) if e["kind"] == "stock"]
+        self.assertEqual(ev["cond"], "@ TW")
+        [ev] = [e for e in ttmod._events(self.tas("    ", 100.0, True), under) if e["kind"] == "stock"]
+        self.assertEqual(ev["cond"], "    ")                      # a regular sale, spaces kept
+        bare = {k: v for k, v in self.tas("@   ", 100.0, True).items() if k != "exchangeSaleConditions"}
+        [ev] = [e for e in ttmod._events(bare, under) if e["kind"] == "stock"]
+        self.assertNotIn("cond", ev)                              # none sent: no key
+
 
 class TastytradeStream(unittest.TestCase):
     def run_stream(self, options=(OPT_C, OPT_P), underlyings=("SPX", "SPY"), resubscribe=None, conn=None):

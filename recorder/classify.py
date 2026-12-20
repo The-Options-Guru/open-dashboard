@@ -76,6 +76,7 @@ def stock_row(event, rx_ms):
         "exch": event["exch"],
         "side": classify_side(event["price"], event["bid"], event["ask"]),
         "rx_ms": rx_ms,
+        "cond": event.get("cond") or None,
     }
 
 

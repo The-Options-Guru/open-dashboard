@@ -332,9 +332,13 @@ def _print(msg: dict, kind: str) -> dict | None:
         return None
     if not math.isfinite(price) or price <= 0 or size <= 0 or ts <= 0:
         return None
-    return {"kind": kind, "symbol": msg["symbol"], "ts_ms": int(ts), "price": price,
-            "size": int(size), "bid": _num(msg.get("bid")), "ask": _num(msg.get("ask")),
-            "exch": msg.get("exch") or None}
+    ev = {"kind": kind, "symbol": msg["symbol"], "ts_ms": int(ts), "price": price,
+          "size": int(size), "bid": _num(msg.get("bid")), "ask": _num(msg.get("ask")),
+          "exch": msg.get("exch") or None}
+    # The timesale's sale-condition flag, raw, when it carries one.
+    if isinstance(msg.get("flag"), str) and msg["flag"]:
+        ev["cond"] = msg["flag"]
+    return ev
 
 
 def _tick(msg: dict) -> dict | None:

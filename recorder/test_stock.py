@@ -34,6 +34,10 @@ class StockRow(unittest.TestCase):
         self.assertEqual(stock_row({**SPY_EV, "price": 500.01}, 0)["side"], "bid")
         self.assertEqual(stock_row({**SPY_EV, "price": 500.015}, 0)["side"], "mid")
 
+    def test_conditions_carried_raw_or_none(self):
+        self.assertEqual(stock_row({**SPY_EV, "cond": "@ TW"}, 0)["cond"], "@ TW")
+        self.assertIsNone(stock_row(SPY_EV, 0)["cond"])
+
     def test_missing_quote_kept_as_none(self):
         p = stock_row({**SPY_EV, "bid": None, "ask": None}, 0)
         self.assertEqual((p["side"], p["bid"]), ("none", None))
@@ -56,6 +60,26 @@ class StoreStockPrints(unittest.TestCase):
         self.store.add_stock(p, is_replay=True)    # replayed later: not a third
         self.store.flush(now_ms=0)
         self.assertEqual(self.rows(), [("SPY", 500.02, 100, "Q", "ask", 2, 0)])
+
+    def test_conditions_are_stored_and_not_in_the_key(self):
+        p = stock_row({**SPY_EV, "cond": "@ TW"}, 0)
+        self.store.add_stock(p, is_replay=False)
+        self.store.add_stock(stock_row(SPY_EV, 0), is_replay=False)     # same print, no conditions
+        self.store.flush(now_ms=0)
+        self.assertEqual(self.store.db.execute("SELECT cond, seen FROM stock_prints").fetchall(), [("@ TW", 2)])
+
+    def test_an_older_tape_gains_the_column(self):
+        import sqlite3
+        db = sqlite3.connect(":memory:")
+        db.execute("""CREATE TABLE stock_prints (symbol TEXT NOT NULL, ts_ms INTEGER NOT NULL,
+                      price REAL NOT NULL, size INTEGER NOT NULL, bid REAL, ask REAL, exch TEXT NOT NULL,
+                      side TEXT NOT NULL, seen INTEGER NOT NULL DEFAULT 1, replay INTEGER NOT NULL DEFAULT 0,
+                      rx_ms INTEGER NOT NULL)""")
+        db.execute("INSERT INTO stock_prints VALUES ('SPY', 1, 500, 100, 499.99, 500, 'Q', 'ask', 1, 0, 1)")
+        from store import migrate
+        migrate(db)
+        migrate(db)                                                    # idempotent
+        self.assertEqual(db.execute("SELECT symbol, cond FROM stock_prints").fetchall(), [("SPY", None)])
 
     def test_a_print_seen_only_in_a_replay_is_kept(self):
         self.store.add_stock(stock_row(SPY_EV, 0), is_replay=True)

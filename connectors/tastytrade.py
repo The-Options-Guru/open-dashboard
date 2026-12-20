@@ -733,9 +733,14 @@ def _print_event(d: dict, kind: str, symbol: str) -> dict | None:
     price, size, ts = _num(d.get("price")), _num(d.get("size")), _num(d.get("time"))
     if price is None or size is None or ts is None or price <= 0 or size <= 0 or ts <= 0:
         return None
-    return {"kind": kind, "symbol": symbol, "ts_ms": int(ts), "price": price, "size": int(size),
-            "bid": _num(d.get("bidPrice")), "ask": _num(d.get("askPrice")),
-            "exch": d.get("exchangeCode") or None}
+    ev = {"kind": kind, "symbol": symbol, "ts_ms": int(ts), "price": price, "size": int(size),
+          "bid": _num(d.get("bidPrice")), "ask": _num(d.get("askPrice")),
+          "exch": d.get("exchangeCode") or None}
+    # Its sale conditions, raw: positions matter, "    " is a regular sale.
+    cond = d.get("exchangeSaleConditions")
+    if isinstance(cond, str) and cond:
+        ev["cond"] = cond
+    return ev
 
 
 def _events(d, underlyings: dict, options: dict | None = None) -> list[dict]:

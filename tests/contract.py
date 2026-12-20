@@ -33,6 +33,7 @@ OCC = re.compile(r"^([A-Z]+)(\d{2})(\d{2})(\d{2})([CP])(\d{8})$")
 CHAIN_KEYS = {"symbol", "root", "expiration", "strike", "right", "bid", "ask", "last", "volume",
               "open_interest", "vendor_gamma", "vendor_iv"}
 PRINT_KEYS = {"kind", "symbol", "ts_ms", "price", "size", "bid", "ask", "exch"}
+PRINT_OPTIONAL = {"cond"}       # sale conditions, raw, when the vendor sends them
 NUMBER = (int, float)
 
 
@@ -233,7 +234,8 @@ class ConnectorContract:
         self.assertIn("option", kinds, "the fake should play at least one option print")
         for e in events:
             if e["kind"] in ("option", "stock"):
-                self.assertEqual(set(e), PRINT_KEYS)
+                self.assertTrue(PRINT_KEYS <= set(e) <= PRINT_KEYS | PRINT_OPTIONAL, set(e) ^ PRINT_KEYS)
+                self.assertTrue("cond" not in e or (isinstance(e["cond"], str) and e["cond"]))
                 self.assertIsInstance(e["ts_ms"], int)
                 self.assertGreater(e["ts_ms"], 0)
                 self.assertIsInstance(e["size"], int)

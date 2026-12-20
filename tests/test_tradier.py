@@ -14,6 +14,7 @@ from unittest import mock
 
 import requests
 
+from connectors import tradier as tradier_mod
 from connectors.base import ConnectorError
 from connectors.tradier import STREAM_MAX_SYMBOLS, TradierConnector, _live_last
 from tests.contract import ConnectorContract
@@ -142,9 +143,9 @@ OPT_C, OPT_P = occ("SPXW", 5000.0, "call"), occ("SPXW", 5000.0, "put")
 T = 1893600000000  # 2030-01-02, epoch ms
 
 
-def timesale(symbol, last, size, bid="1.1", ask="1.3", ts=T + 1, exch="C"):
+def timesale(symbol, last, size, bid="1.1", ask="1.3", ts=T + 1, exch="C", **more):
     return {"type": "timesale", "symbol": symbol, "exch": exch, "bid": bid, "ask": ask,
-            "last": last, "size": size, "date": str(ts)}
+            "last": last, "size": size, "date": str(ts), **more}
 
 
 def trade(symbol, price, size, ts=T + 1):
@@ -294,6 +295,12 @@ class TradierStream(unittest.TestCase):
         with mock.patch("websockets.connect", StreamFake(refuse=True).connect):
             with self.assertRaises(ConnectorError):
                 asyncio.run(c.open_stream())
+
+    def test_a_timesales_flag_is_its_conditions(self):
+        ev = tradier_mod._print(timesale("SPY", "500.0", "100", exch="D", flag="W"), "stock")
+        self.assertEqual(ev["cond"], "W")
+        for msg in (timesale("SPY", "500.0", "100"), timesale("SPY", "500.0", "100", flag="")):
+            self.assertNotIn("cond", tradier_mod._print(msg, "stock"))
 
     def test_underlying_edge_cases(self):
         from connectors.tradier import _events

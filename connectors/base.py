@@ -614,8 +614,11 @@ class StreamSession(ABC):
 
         {"kind": "option", "symbol": OCC symbol (as in OptionChains.chain),
          "ts_ms": int, "price": float, "size": int,
-         "bid": float|None, "ask": float|None, "exch": str|None}
-            one option print, with the quote stamped on it at print time
+         "bid": float|None, "ask": float|None, "exch": str|None,
+         "cond": str|None (optional)}
+            one option print, with the quote stamped on it at print time;
+            `cond` its sale conditions, raw as the vendor sent them, only
+            when it sends any (the recorder keeps a share print's)
         {"kind": "stock", same fields}
             one print of an underlying's own shares (SPY, QQQ), same shape
         {"kind": "tick", "symbol": str, "ts_ms": int, "price": float}

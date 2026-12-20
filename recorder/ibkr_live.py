@@ -207,8 +207,13 @@ def trade_event(symbol: str, tick, bid, ask, rx_ms: int) -> dict | None:
         return None
     exch = str(getattr(tick, "exchange", "") or "")
     q = lambda v: float(v) if isinstance(v, (int, float)) and math.isfinite(v) and v > 0 else None
-    return {"kind": "stock", "symbol": symbol, "ts_ms": int(rx_ms), "price": price, "size": int(round(size)),
-            "bid": q(bid), "ask": q(ask), "exch": EXCHANGE_ALIASES.get(exch, exch) or None}
+    ev = {"kind": "stock", "symbol": symbol, "ts_ms": int(rx_ms), "price": price, "size": int(round(size)),
+          "bid": q(bid), "ask": q(ask), "exch": EXCHANGE_ALIASES.get(exch, exch) or None}
+    # Its sale conditions, raw, as connectors/ibkr.py special_conditions.
+    cond = getattr(tick, "specialConditions", None)
+    if isinstance(cond, str) and cond:
+        ev["cond"] = cond
+    return ev
 
 
 def contract_symbol(contract) -> str:
