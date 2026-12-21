@@ -14,20 +14,21 @@
       <option value="0">All</option>
     </select>
   </div>
+  <div class="field">
+    <!-- Delta is always shown; these three on request (chain.js keeps the choice). -->
+    <label for="chainGreeks"><input id="chainGreeks" type="checkbox" /> Gamma, theta, vega</label>
+  </div>
   <div class="spacer"></div>
   <div class="load-status" id="chainStatus"></div>
 </div>
+<!-- The expected move to this expiration (chain.js, from the route's `sd16` and `move`). -->
+<p class="chain-move" id="chainMove" hidden></p>
 <div class="table-wrap chain-wrap">
   <table class="chain-table">
-    <thead>
-      <tr class="chain-sides"><th colspan="7">Calls</th><th></th><th colspan="7">Puts</th></tr>
-      <tr>
-        <th>Bid</th><th>Ask</th><th>Last</th><th>Volume</th><th>OI</th><th>OI chg</th><th>IV</th>
-        <th class="chain-strike">Strike</th>
-        <th>Bid</th><th>Ask</th><th>Last</th><th>Volume</th><th>OI</th><th>OI chg</th><th>IV</th>
-      </tr>
-    </thead>
+    <thead id="chainHead"></thead>
     <tbody id="chainRows"></tbody>
   </table>
 </div>
-<p class="chart-note">Shaded cells are in the money. <span id="chainOiNote"></span></p>
+<p class="chart-note">Shaded cells are in the money. Outlined: the strikes nearest 16 delta, about one
+  standard deviation out. Greeks are worked out from each contract's IV: theta per day, vega per point of IV.
+  <span id="chainOiNote"></span></p>

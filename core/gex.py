@@ -29,7 +29,8 @@ import math
 from datetime import datetime, time, timezone
 from zoneinfo import ZoneInfo
 
-from .blackscholes import bs_charm, bs_delta, bs_gamma, bs_vanna, implied_volatility, norm_pdf, _d1
+from .blackscholes import (bs_charm, bs_delta, bs_gamma, bs_theta, bs_vanna, bs_vega, implied_volatility,
+                           norm_pdf, _d1)
 
 ET = ZoneInfo("America/New_York")
 SECONDS_PER_YEAR = 365 * 24 * 60 * 60
@@ -135,6 +136,44 @@ def _other_greeks(model_spot: float, strike: float, t: float, r: float, iv: floa
     d2 = d1 - iv * math.sqrt(t)
     charm = disc * (r * delta + norm_pdf(d1) * d2 / (2 * t))
     return disc * delta, disc * vanna, charm
+
+
+def contract_greeks(forward: float, strike: float, t: float, r: float, iv: float | None, right: str,
+                    futures: bool = False) -> dict:
+    """One contract's greeks at `iv`, as a broker shows them: delta, gamma
+    per point of the underlying, theta per calendar day and vega per point
+    of IV, in the option's price. `forward` is what the chain prices off
+    (estimate_effective_spot); for options on a future, the future, and
+    Black-76 through Black-Scholes as compute_gex does. All None without an
+    IV or once it has expired."""
+    if iv is None or iv <= 0 or t <= 0 or forward <= 0 or strike <= 0:
+        return {"delta": None, "gamma": None, "theta": None, "vega": None}
+    model_spot = forward * math.exp(-r * t) if futures else forward
+    delta = bs_delta(model_spot, strike, t, r, iv, right)
+    gamma = bs_gamma(model_spot, strike, t, r, iv)
+    theta = bs_theta(model_spot, strike, t, r, iv, right)
+    if futures:
+        # Black-76 holds the future still as time passes, where Black-Scholes
+        # holds F*e^(-rT) still: theta gains r*S*N(d1) for a call, loses
+        # r*S*N(-d1) for a put, which is r*S times Black-Scholes's delta.
+        theta += r * model_spot * delta
+        disc = math.exp(-r * t)
+        delta, gamma = delta * disc, gamma * disc * disc
+    return {"delta": delta, "gamma": gamma, "theta": theta / 365,
+            "vega": bs_vega(model_spot, strike, t, r, iv) / 100}
+
+
+def delta_strikes(rows: list[dict], target: float = 0.16) -> dict:
+    """{call, put}: the strike whose call delta is nearest `target`, and whose
+    put delta is nearest -`target`, from rows of {strike, call, put} with each
+    side's "delta"; None for a side with no deltas. At 0.16, about one
+    standard deviation out (N(-1)), each side at its own IV, so skew shows."""
+    out = {}
+    for side, aim in (("call", target), ("put", -target)):
+        have = [(abs(r[side]["delta"] - aim), r["strike"]) for r in rows
+                if r.get(side) and r[side].get("delta") is not None]
+        out[side] = min(have)[1] if have else None
+    return out
 
 
 def compute_gex(contracts: list[dict], spot: float, expiration: str,

@@ -1,4 +1,4 @@
-"""Black-Scholes price, gamma, and an implied-vol solver.
+"""Black-Scholes price, greeks, and an implied-vol solver.
 
 The IV solver is bisection, not Newton-Raphson: near 0DTE, vega collapses
 toward zero away from the money, which makes Newton's step blow up or fail to
@@ -72,6 +72,24 @@ def bs_charm(spot: float, strike: float, t: float, r: float, sigma: float) -> fl
     d1 = _d1(spot, strike, t, r, sigma)
     d2 = d1 - sigma * math.sqrt(t)
     return norm_pdf(d1) * (d2 / (2 * t) - r / (sigma * math.sqrt(t)))
+
+
+def bs_theta(spot: float, strike: float, t: float, r: float, sigma: float, right: str) -> float:
+    """dPrice/dt as time passes, per year (negative: the option loses value)."""
+    if t <= 0 or sigma <= 0:
+        return 0.0
+    d1 = _d1(spot, strike, t, r, sigma)
+    d2 = d1 - sigma * math.sqrt(t)
+    decay = -spot * norm_pdf(d1) * sigma / (2 * math.sqrt(t))
+    carry = r * strike * math.exp(-r * t)
+    return decay - carry * norm_cdf(d2) if right == "call" else decay + carry * norm_cdf(-d2)
+
+
+def bs_vega(spot: float, strike: float, t: float, r: float, sigma: float) -> float:
+    """dPrice/dSigma, per 1.00 of volatility; a call's and a put's are equal."""
+    if t <= 0 or sigma <= 0:
+        return 0.0
+    return spot * norm_pdf(_d1(spot, strike, t, r, sigma)) * math.sqrt(t)
 
 
 def implied_volatility(price: float, spot: float, strike: float, t: float, r: float,

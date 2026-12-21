@@ -37,15 +37,64 @@
   // Up or down: the shared bull/bear pair, which tells apart under colour blindness.
   function updown(v) { return v > 0 ? "chain-up" : v < 0 ? "chain-down" : null; }
 
-  var COLUMNS = [["bid", price], ["ask", price], ["last", price], ["volume", count], ["oi", count],
-                 ["oiChange", signed, updown], ["iv", pct]];
+  function fixed(n) { return function (v) { return v == null ? "" : v.toFixed(n); }; }
+  // Gamma runs small on a wide-strike index: enough places to tell strikes apart.
+  function gammaText(v) { return v == null ? "" : v.toFixed(Math.abs(v) >= 0.01 ? 3 : 4); }
 
-  function cells(tr, side, itm) {
-    COLUMNS.forEach(function (col) {
-      var v = side ? side[col[0]] : null;
-      var cls = [itm ? "chain-itm" : null, side && col[2] ? col[2](v) : null].filter(Boolean).join(" ");
-      tr.appendChild(el("td", cls || null, side ? col[1](v) : ""));
+  // [field, heading, format, class for the value]. Delta always; the rest of
+  // the greeks behind the "Gamma, theta, vega" switch (GREEKS_KEY).
+  var BASE = [["bid", "Bid", price], ["ask", "Ask", price], ["last", "Last", price],
+              ["volume", "Volume", count], ["oi", "OI", count], ["oiChange", "OI chg", signed, updown],
+              ["iv", "IV", pct], ["delta", "Delta", fixed(2)]];
+  var MORE = [["gamma", "Gamma", gammaText], ["theta", "Theta", fixed(2)], ["vega", "Vega", fixed(2)]];
+  var GREEKS_KEY = "od:chain-greeks";
+  var greeksBox = $("chainGreeks");
+  try { greeksBox.checked = localStorage.getItem(GREEKS_KEY) === "1"; } catch (e) { /* off */ }
+
+  function columns() { return greeksBox.checked ? BASE.concat(MORE) : BASE; }
+
+  function head() {
+    var cols = columns();
+    var thead = $("chainHead");
+    thead.innerHTML = "";
+    var sides = el("tr", "chain-sides");
+    [["Calls", cols.length], ["", 1], ["Puts", cols.length]].forEach(function (h) {
+      var th = el("th", null, h[0]);
+      th.colSpan = h[1];
+      sides.appendChild(th);
     });
+    var names = el("tr");
+    cols.forEach(function (c) { names.appendChild(el("th", null, c[1])); });
+    names.appendChild(el("th", "chain-strike", "Strike"));
+    cols.forEach(function (c) { names.appendChild(el("th", null, c[1])); });
+    thead.appendChild(sides);
+    thead.appendChild(names);
+  }
+
+  function cells(tr, side, itm, sd) {
+    columns().forEach(function (col) {
+      var v = side ? side[col[0]] : null;
+      var cls = [itm ? "chain-itm" : null, side && col[3] ? col[3](v) : null,
+                 sd && col[0] === "delta" ? "chain-sd" : null].filter(Boolean).join(" ");
+      tr.appendChild(el("td", cls || null, side ? col[2](v) : ""));
+    });
+  }
+
+  // The expected move to this expiration: the 16-delta strikes (each side at
+  // its own IV, so skew shows), the ATM IV's one standard deviation, and
+  // the ATM straddle (core/moves.py, as on the Exposure tab).
+  function moveLine(body) {
+    var box = $("chainMove");
+    var sd = body.sd16 || {}, m = body.move;
+    var parts = [];
+    if (sd.put != null && sd.call != null) parts.push("1 SD (16\u0394): " + strike(sd.put) + " \u2013 " + strike(sd.call));
+    if (m && m.ivMove != null) {
+      parts.push("ATM IV " + pct(m.iv) + ": \u00b1" + m.ivMove.toFixed(2) + " (" +
+                 (m.spot - m.ivMove).toFixed(2) + " \u2013 " + (m.spot + m.ivMove).toFixed(2) + ")");
+    }
+    if (m && m.straddle != null) parts.push(strike(m.strike) + " straddle \u00b1" + m.straddle.toFixed(2));
+    box.hidden = !parts.length;
+    box.textContent = parts.length ? "Expected move to expiration \u00b7 " + parts.join(" \u00b7 ") : "";
   }
 
   function etDay(ms) {
@@ -71,6 +120,7 @@
   }
 
   function render() {
+    head();
     rowsEl.innerHTML = "";
     if (!last) return;
     var spot = last.spot;
@@ -78,19 +128,21 @@
     if (!rows.length) {
       var tr = el("tr");
       var td = el("td", "chain-empty", "Nothing listed for " + last.root + " on " + last.expiration + ".");
-      td.colSpan = 15;
+      td.colSpan = 2 * columns().length + 1;
       tr.appendChild(td);
       rowsEl.appendChild(tr);
       return;
     }
     var marked = spot == null;
+    var sd = last.sd16 || {};
     rows.forEach(function (r) {
       var tr = el("tr");
       // A line between the strikes either side of spot.
       if (!marked && r.strike >= spot) { tr.className = "chain-spot"; marked = true; }
-      cells(tr, r.call, spot != null && r.strike < spot);
-      tr.appendChild(el("td", "chain-strike", strike(r.strike)));
-      cells(tr, r.put, spot != null && r.strike > spot);
+      var sdCall = r.strike === sd.call, sdPut = r.strike === sd.put;
+      cells(tr, r.call, spot != null && r.strike < spot, sdCall);
+      tr.appendChild(el("td", "chain-strike" + (sdCall || sdPut ? " chain-sd" : ""), strike(r.strike)));
+      cells(tr, r.put, spot != null && r.strike > spot, sdPut);
       rowsEl.appendChild(tr);
     });
   }
@@ -118,6 +170,7 @@
           "from " + OpenDashboard.sourceName(body.source) + " · " + new Date().toLocaleTimeString("en-US", { timeZone: "America/New_York", hour12: false }) + " ET";
         $("chainStatus").textContent = "";
         $("chainOiNote").textContent = oiNote(body);
+        moveLine(body);
         render();
       })
       .catch(function (err) {
@@ -132,6 +185,7 @@
     if (!s) return;
     selection = s;
     last = null;
+    $("chainMove").hidden = true;
     render();
     if (tabShown()) load();
   }
@@ -143,6 +197,10 @@
   // Back to this browser tab or window after a while: catch up at once.
   document.addEventListener("visibilitychange", function () { if (onScreen()) load(); });
   $("chainStrikes").addEventListener("change", render);
+  greeksBox.addEventListener("change", function () {
+    try { localStorage.setItem(GREEKS_KEY, greeksBox.checked ? "1" : "0"); } catch (e) { /* this visit only */ }
+    render();
+  });
   // A load still out: skip the tick rather than stack another behind it
   // (a rate-limited fetch can outlast the interval; see gex/web/dashboard.js).
   var loading = false;

@@ -3,7 +3,11 @@
     chain   GET ?symbol=&root=&expiration=: the option chain for one root and
             expiration, calls and puts side by side by strike, with spot,
             and each contract's open interest change since the settlement
-            before (server/chain_oi.py; `oiChange` says when each was seen)
+            before (server/chain_oi.py; `oiChange` says when each was seen),
+            its greeks from its IV (core/gex.contract_greeks), the strikes
+            nearest 16 delta each side (`sd16`, about one standard deviation)
+            and the expected move to expiration (`move`, core/moves.py, as
+            the Exposure tab's)
     oi-earlier  GET ?symbol=&root=&expiration=: the earlier figures this copy
             kept, for another computer that shows its recordings
             (server/remote.py); that computer's chain uses them
@@ -26,7 +30,9 @@ from fastapi.responses import JSONResponse
 from connectors import ConnectorError, NotConnected
 from connectors.base import OptionChains, Quotes
 from core import ai
-from core.gex import computed_ivs
+from core.gex import (compute_gex, computed_ivs, contract_greeks, delta_strikes, estimate_effective_spot,
+                      years_to_expiry)
+from core.moves import atm_terms
 from core.sessions import now_et
 from core.snapshot import ALL_EXPIRATIONS
 from server import chain_oi, params
@@ -42,24 +48,26 @@ CACHE_S = 10
 AI_CACHE_S = 15
 
 
-def _side(c: dict, computed: dict, earlier: dict | None) -> dict:
+def _side(c: dict, computed: dict, earlier: dict | None, greeks) -> dict:
     iv = c["vendor_iv"] if c["vendor_iv"] is not None else computed.get((c["strike"], c["right"]))
     return {"bid": c["bid"], "ask": c["ask"], "last": c["last"], "volume": c["volume"],
-            "oi": c["open_interest"], "oiChange": chain_oi.change(c, earlier), "iv": iv}
+            "oi": c["open_interest"], "oiChange": chain_oi.change(c, earlier), "iv": iv,
+            **(greeks(c, iv) if greeks else {})}
 
 
 def by_strike(contracts: list[dict], root: str, computed: dict | None = None,
-              earlier: dict | None = None) -> list[dict]:
+              earlier: dict | None = None, greeks=None) -> list[dict]:
     """One row per strike of `root`, lowest first: {strike, call, put}, with
     None for a side that isn't listed. `computed`: IVs to show where the
     vendor sends none, {(strike, right): iv}. `earlier`: chain_oi.observe's
-    figures to set open interest against."""
+    figures to set open interest against. `greeks(contract, iv)`: the fields
+    to add to each side (delta, gamma, theta, vega)."""
     rows: dict[float, dict] = {}
     for c in contracts:
         if c["root"] != root:
             continue
         row = rows.setdefault(c["strike"], {"strike": c["strike"], "call": None, "put": None})
-        row[c["right"]] = _side(c, computed or {}, earlier)
+        row[c["right"]] = _side(c, computed or {}, earlier, greeks)
     return [rows[k] for k in sorted(rows)]
 
 
@@ -189,10 +197,27 @@ def make_router(ctx):
             except ConnectorError as e:
                 log.warning("chain quote %s: %s", p["symbol"], e)
         # The IV column: the vendor's, or solved from the mid where it sends none.
+        now = now_et()
         computed = {}
         if any(c["vendor_iv"] is None for c in listed):
-            computed = computed_ivs(listed, spot, p["expiration"], risk_free_rate, now_et(),
-                                    terms["futures"])
+            computed = computed_ivs(listed, spot, p["expiration"], risk_free_rate, now, terms["futures"])
+        # The greeks and the expected move, from the forward the chain prices
+        # off (put-call parity), as the Exposure tab works them out.
+        move = None
+        forward = None
+        if listed:
+            fallback = spot or sorted(c["strike"] for c in listed)[len(listed) // 2]
+            forward = estimate_effective_spot(listed, fallback)
+            try:
+                rows = compute_gex(listed, forward, p["expiration"], risk_free_rate, now,
+                                   terms["multiplier"], terms["futures"])
+                move = atm_terms(p["expiration"], listed, rows, forward, now)
+            except Exception:  # noqa: BLE001 -- the chain is worth showing without it
+                log.exception("chain expected move %s", p)
+        t = years_to_expiry(p["expiration"], now)
+
+        def greeks(c, iv):
+            return contract_greeks(forward, c["strike"], t, risk_free_rate, iv, c["right"], terms["futures"])
         earlier = None
         if store is not None:
             try:
@@ -208,8 +233,9 @@ def make_router(ctx):
                 earlier = theirs.get("earlier") or earlier
             except RemoteError as e:
                 log.warning("chain open interest from the other computer %s: %s", p, e)
-        return {**p, "source": source, "spot": spot,
+        strikes = by_strike(listed, p["root"], computed, earlier, greeks if forward else None)
+        return {**p, "source": source, "spot": spot, "forward": forward,
                 "oiChange": earlier and {"fromMs": earlier["prevSeenMs"], "toMs": earlier["curSeenMs"]},
-                "strikes": by_strike(listed, p["root"], computed, earlier)}
+                "strikes": strikes, "sd16": delta_strikes(strikes), "move": move}
 
     return router

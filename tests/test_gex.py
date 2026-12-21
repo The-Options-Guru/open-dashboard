@@ -99,6 +99,35 @@ class BlackScholes(unittest.TestCase):
         self.assertEqual(implied_volatility(0.0, 100, 120, T, R, "call"), 0.001)
 
 
+class ContractGreeks(unittest.TestCase):
+    """core.gex.contract_greeks against the price itself, nudged: delta and
+    gamma by the underlying, theta by a slice of a day, vega by the IV, for
+    a stock's options and a future's (Black-76)."""
+
+    def test_each_greek_is_the_price_moving(self):
+        from core.gex import contract_greeks
+        f, k, t, r, iv = 100.0, 104.0, 30 / 365, 0.05, 0.22
+        for futures in (False, True):
+            for right in ("call", "put"):
+                def price(fwd=f, tt=t, sigma=iv):
+                    s = fwd * math.exp(-r * tt) if futures else fwd
+                    return bs_price(s, k, tt, r, sigma, right)
+                g = contract_greeks(f, k, t, r, iv, right, futures)
+                h, day = 1e-3, 1 / 365
+                with self.subTest(futures=futures, right=right):
+                    self.assertAlmostEqual(g["delta"], (price(f + h) - price(f - h)) / (2 * h), places=6)
+                    self.assertAlmostEqual(g["gamma"], (price(f + h) - 2 * price() + price(f - h)) / h / h, places=4)
+                    self.assertAlmostEqual(g["theta"], (price(tt=t - day / 100) - price()) * 100, places=4)
+                    self.assertAlmostEqual(g["vega"], (price(sigma=iv + 1e-4) - price(sigma=iv - 1e-4)) / 2e-4 / 100,
+                                           places=6)
+
+    def test_nothing_without_an_iv_or_after_expiry(self):
+        from core.gex import contract_greeks
+        none = {"delta": None, "gamma": None, "theta": None, "vega": None}
+        self.assertEqual(contract_greeks(100.0, 100.0, 0.1, 0.05, None, "call"), none)
+        self.assertEqual(contract_greeks(100.0, 100.0, 0.0, 0.05, 0.2, "put"), none)
+
+
 class Clock(unittest.TestCase):
     def test_years_to_expiry_counts_hours_to_the_close(self):
         self.assertAlmostEqual(years_to_expiry(EXP, NOW), T, places=15)

@@ -17,3 +17,8 @@
 /* Spot falls between this strike and the one above it. */
 .chain-table tr.chain-spot td { border-top: 2px solid var(--accent-line); }
 .chain-table td.chain-empty { text-align: left; color: var(--text-secondary); padding: 14px 10px; }
+/* The strikes nearest 16 delta (about one standard deviation): the delta
+   cell on that side, and the strike, outlined in the accent. */
+.chain-table td.chain-sd { font-weight: 700; box-shadow: inset 0 0 0 2px var(--accent-line); }
+.chain-move { margin: 0 0 8px; font-size: 13px; color: var(--text-primary); font-variant-numeric: tabular-nums; }
+.chain-move[hidden] { display: none; }

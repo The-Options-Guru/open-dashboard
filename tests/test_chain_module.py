@@ -12,7 +12,7 @@ from unittest import mock
 
 from starlette.requests import Request
 
-from core.blackscholes import bs_price
+from core.blackscholes import bs_delta, bs_price
 from core.gex import ET, years_to_expiry
 
 from connectors import ConnectorError, Connections, NotConnected
@@ -108,6 +108,51 @@ class ChainRoute(unittest.TestCase):
         self.assertEqual(ivs[0], 0.33)
         for iv in ivs[1:]:
             self.assertAlmostEqual(iv, 0.25, places=4)
+
+    def test_greeks_16_delta_strikes_and_the_expected_move(self):
+        # Every strike from 70 to 130 priced at 25% vol two weeks out, at a 0%
+        # rate around 100: the greeks are the model's at that IV.
+        now = datetime(2030, 1, 4, 16, 0, tzinfo=ET)
+        t = years_to_expiry(EXP, now)
+        fake = FakeChains()
+        fake.contracts = []
+        for k in range(70, 131, 1):
+            for right in ("call", "put"):
+                c = contract("XYZW", float(k), right)
+                c["bid"] = c["ask"] = bs_price(100.0, k, t, 0.0, 0.25, right)
+                c["vendor_iv"] = 0.25
+                fake.contracts.append(c)
+        with mock.patch("core.sessions.now_et", lambda: now):
+            route = chain_route(Connections({"a": fake}, {"option_chains": "a"}), risk_free_rate=0.0)
+            _, res = body(route(request(Q)))
+        self.assertAlmostEqual(res["forward"], 100.0, places=6)
+        s100 = next(r for r in res["strikes"] if r["strike"] == 100.0)
+        self.assertAlmostEqual(s100["call"]["delta"], bs_delta(100.0, 100.0, t, 0.0, 0.25, "call"), places=6)
+        self.assertAlmostEqual(s100["call"]["delta"] - s100["put"]["delta"], 1.0, places=6)
+        self.assertGreater(s100["call"]["gamma"], 0)
+        self.assertLess(s100["put"]["theta"], 0)
+        self.assertAlmostEqual(s100["call"]["vega"], s100["put"]["vega"], places=9)
+        # 16 delta sits about one standard deviation out: 100 x 25% x sqrt(t), about 4.8.
+        sd = 100.0 * 0.25 * t ** 0.5
+        def nearest(side, aim):
+            return min(res["strikes"], key=lambda r: abs(r[side]["delta"] - aim))["strike"]
+        self.assertEqual(res["sd16"], {"call": nearest("call", 0.16), "put": nearest("put", -0.16)})
+        self.assertLess(abs(res["sd16"]["call"] - (100 + sd)), 1.5)
+        self.assertLess(abs(res["sd16"]["put"] - (100 - sd)), 1.5)
+        move = res["move"]
+        self.assertEqual(move["strike"], 100.0)
+        self.assertAlmostEqual(move["ivMove"], sd, places=3)
+        self.assertAlmostEqual(move["straddle"], 2 * bs_price(100.0, 100.0, t, 0.0, 0.25, "call"), places=6)
+
+    def test_a_side_without_an_iv_has_no_greeks(self):
+        fake = FakeChains()
+        for c in fake.contracts:
+            c["vendor_iv"], c["bid"], c["ask"] = None, None, None   # no IV and no mid to solve one
+        _, res = body(chain_route(Connections({"a": fake}, {"option_chains": "a"}))(request(Q)))
+        side = res["strikes"][0]["call"]
+        self.assertEqual([side[k] for k in ("delta", "gamma", "theta", "vega")], [None] * 4)
+        self.assertEqual(res["sd16"], {"call": None, "put": None})
+        self.assertIsNone(res["move"])
 
     def test_spot_is_optional(self):
         fake = FakeChains(caps=["option_chains"])

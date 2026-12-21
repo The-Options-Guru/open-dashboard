@@ -407,7 +407,15 @@ How many contracts traded at each strike, every 5 minutes.
 
 # Chain
 
-The option chain for the selected expiration: calls on the left, puts on the right, strikes in the middle. Shaded cells are in the money. IV comes from your data provider and is blank when the provider doesn't send it. It refreshes every 30 seconds.
+The option chain for the selected expiration: calls on the left, puts on the right, strikes in the middle. Shaded cells are in the money. IV comes from your data provider, or is worked out from the bid and ask where the provider doesn't send it. It refreshes every 30 seconds.
+
+**Greeks** are worked out by the app from each contract's IV, the same way on every connection, so they can differ a little from your broker's. **Delta** is always shown; tick **Gamma, theta, vega** for the rest. Theta is per calendar day and vega per point of IV, both in the option's price (multiply by 100 for one stock or index contract).
+
+**Expected move**, the line above the table, says how far the market prices the underlying to move by this expiration, three ways:
+
+- **1 SD (16Δ):** the call and put strikes nearest 16 delta, outlined in the table. 16 delta is about one standard deviation out, roughly a 68% chance of finishing between them. Each side uses its own IV, so with the usual put skew the put strike sits further away.
+- **ATM IV:** spot × at-the-money IV × √(time left), the same one standard deviation up and down. The Exposure tab's daily and weekly lines use this.
+- **Straddle:** the at-the-money straddle's price, what buying the move costs.
 
 **OI chg** is each contract's open interest less its figure from the update before. Open interest is updated once a day, usually in the morning, so the change is the contracts opened minus the contracts closed in the last session: green where open interest grew, red where it shrank. No provider sends yesterday's figure, so the app keeps the figures it sees, on your computer. For the symbols with **Keep readings** on (the Exposure tab's switch, or the GEX readings list on the Recorder tab), it keeps the next 10 expirations by itself: when the app starts, then every hour until that day's update is in. So the app only needs to be open some time each day, not overnight, and nothing has to be opened. Other symbols are kept when you look at them on the Chain or Exposure tab. The note under the table says which two days are compared. If the app was closed for a few days, the change covers all of them.
 
