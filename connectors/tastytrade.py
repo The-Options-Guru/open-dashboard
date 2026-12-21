@@ -145,7 +145,10 @@ QUOTE_CACHE_S = 10
 BOARD_BATCH = 100           # symbols per /market-data/by-type call (its limit)
 # A 403 on /market-data/: the login is good but the account gets no quotes.
 # A member's unfunded account, 2026-12-21: its recorder's chain load then
-# retried all day ("chain fetch failed ... (403)").
+# retried all day ("chain fetch failed ... (403)"), each try pricing every
+# contract in batches of 100, until tastytrade answered 400 "too many
+# attempts". A refusal is kept REFUSED_HOLD_S and not asked again meanwhile.
+REFUSED_HOLD_S = 600
 QUOTES_REFUSED = ("tastytrade refuses quotes to this account (403). tastytrade's API prices contracts only for "
                   "funded accounts. For option chains and quotes, add Cboe (delayed) or another source on the "
                   "Connections tab and pick it there")
@@ -252,6 +255,7 @@ class TastytradeConnector(Connector, Quotes, QuoteBoard, Bars, OptionChains, Tra
         self._cache: dict[str, tuple[float, object]] = {}
         self._cache_lock = threading.Lock()
         self._limited_until = 0.0    # epoch s: requests wait until then (a 429)
+        self._refused = None         # (until epoch s, message): quotes refused (a 403), not asked again
         # {compact OCC symbol: stream symbol} of every futures option a
         # chain() has reported: their stream symbols can't be worked out
         # from the OCC form (the series code is in them), so the stream
@@ -317,6 +321,11 @@ class TastytradeConnector(Connector, Quotes, QuoteBoard, Bars, OptionChains, Tra
             self._quote_token = None
 
     def _get(self, path: str, params=None, timeout: float = 30.0) -> dict:
+        if path.startswith("/market-data/"):
+            with self._cache_lock:
+                refused = self._refused
+            if refused and time.time() < refused[0]:
+                raise QuotesRefused(refused[1])
         relogged = force = False
         waits = list(RATE_LIMIT_WAITS_S)
         while True:
@@ -345,7 +354,10 @@ class TastytradeConnector(Connector, Quotes, QuoteBoard, Bars, OptionChains, Tra
                     m = re.search(r"<title>(.*?)</title>", body, re.I | re.S)
                     body = m.group(1).strip() if m else "an error page"
                 if res.status_code == 403 and path.startswith("/market-data/"):
-                    raise QuotesRefused(QUOTES_REFUSED + f" (tastytrade said: {body[:200]})")
+                    message = QUOTES_REFUSED + f" (tastytrade said: {body[:200]})"
+                    with self._cache_lock:
+                        self._refused = (time.time() + REFUSED_HOLD_S, message)
+                    raise QuotesRefused(message)
                 raise ConnectorError(f"tastytrade {path} failed ({res.status_code}): {body[:200]}")
             return self._json(res, path)
 

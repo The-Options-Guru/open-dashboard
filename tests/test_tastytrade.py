@@ -505,6 +505,22 @@ class TastytradeQuirks(unittest.TestCase):
             c.quote("SPX")
         self.assertIsNone(quote.exception.rows)
 
+    def test_a_refusal_is_not_asked_again_for_a_while(self):
+        # Asking again and again got the member's account 400 "too many attempts".
+        strikes = [4000.0 + 5 * k for k in range(130)]                 # 6 batches of prices
+        c, fake = tasty(fail="unfunded", strikes=strikes)
+        for _ in range(3):
+            with self.assertRaises(QuotesRefused):
+                c.chain("SPX", EXP)
+        with self.assertRaises(QuotesRefused):
+            c.quote("SPX")
+        asked = [p for p, _, _ in fake.gets if p.startswith("/market-data/")]
+        self.assertLessEqual(len(asked), ttmod.MARKET_DATA_WORKERS)  # only those already under way
+        with mock.patch("time.time", return_value=time.time() + ttmod.REFUSED_HOLD_S + 1):
+            with self.assertRaises(QuotesRefused):
+                c.quote("SPX")
+        self.assertEqual(len([p for p, _, _ in fake.gets if p.startswith("/market-data/")]), len(asked) + 1)
+
     def test_nested_chain_is_fetched_once_per_window(self):
         c, fake = tasty()
         c.chain("SPX", EXP)
