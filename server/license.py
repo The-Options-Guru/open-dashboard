@@ -235,7 +235,8 @@ class License:
         claims, why = self._current()
         if claims:
             return {"tier": PREMIUM, "source": "license", "since": claims["iat"],
-                    "until": claims.get("exp"), "checks": self.clock() >= self.checks_from}
+                    "until": claims.get("exp"), "checks": self.clock() >= self.checks_from,
+                    "supporter": claims.get("supporter") is True}
         if why == EXPIRED and self.refused:
             why = self.refused[0]   # the service said why it didn't renew
         return {"tier": FREE, "source": why, "signIn": self.can_sign_in}
@@ -298,7 +299,7 @@ class License:
         if claims is None or claims["mid"] != self.machine:
             return False
         exp = claims.get("exp")
-        return (exp is None or exp - now < RENEW_BEFORE_S
+        return (exp is None or exp - now < RENEW_BEFORE_S or "supporter" not in claims
                 or self.check(self.token)[1] == NEWER_VERSION)
 
     def renew(self) -> str:

@@ -1,8 +1,9 @@
 // The support line: one quiet strip at the foot of the page saying the app
 // is free and how to support it, when the project has a place for that
 // (server/about.py SUPPORT_URL). "Not now" hides it for HIDE_DAYS on this
-// computer; members signed in with Discord (server/license.py) and phones
-// watching never see it. The About tab has the same link for good.
+// computer; supporters (signed in with Discord and holding a Patreon role:
+// the license token's `supporter`, server/license.py) and phones watching
+// never see it. The About tab has the same link for good.
 (function () {
   "use strict";
   var KEY = "od:support-hidden-until";
@@ -48,7 +49,7 @@
   if (Date.now() < hiddenUntil()) return;
   Promise.all([json("/api/about"), json("/api/license"), json("/api/viewer")]).then(function (got) {
     var about = got[0], lic = got[1], viewer = got[2];
-    if (!about.support || viewer.phone || lic.source === "license") return;
+    if (!about.support || viewer.phone || lic.supporter) return;
     show(about.support);
   }).catch(function () { /* a phone, or the app closing: no strip */ });
 })();

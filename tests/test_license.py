@@ -124,8 +124,17 @@ class Licenses(unittest.TestCase):
     def test_a_valid_token_makes_it_premium_until_the_role_checks(self):
         token = make_token(SECRET, claims())
         self.assertEqual(lic(token=token).status(), {"tier": "premium", "source": "license", "since": NOW - 60,
-                                                     "until": None, "checks": False})
+                                                     "until": None, "checks": False, "supporter": False})
         self.assertTrue(lic(token=token, now=BEFORE_CHECKS - 1).premium)
+
+    def test_only_a_token_marked_supporter_says_so(self):
+        # A Patreon role (the service's ROLE_IDS) hides the support strip; signing in alone doesn't.
+        def supporter(**kw):
+            return lic(token=make_token(SECRET, claims(**kw))).status()["supporter"]
+        self.assertTrue(supporter(supporter=True))
+        self.assertFalse(supporter(supporter=False))
+        self.assertFalse(supporter(supporter="yes"))
+        self.assertFalse(supporter())
 
     def test_a_token_unlocks_only_its_own_pc(self):
         license = lic(token=make_token(SECRET, claims()), machine="b" * 32)
@@ -193,8 +202,9 @@ class RoleChecks(unittest.TestCase):
         def due(token, **kw):
             return lic(token=make_token(SECRET, token), **kw).renew_due()
         self.assertTrue(due(claims()))
-        self.assertFalse(due(claims(exp=NOW + 10 * DAY)))
-        self.assertTrue(due(claims(exp=NOW + 6 * DAY)))
+        self.assertFalse(due(claims(exp=NOW + 10 * DAY, supporter=False)))
+        self.assertTrue(due(claims(exp=NOW + 6 * DAY, supporter=True)))
+        self.assertTrue(due(claims(exp=NOW + 10 * DAY)))   # from before tokens said `supporter`
         self.assertTrue(due(claims(exp=NOW - DAY), checks_from=NOW))
         self.assertTrue(due(claims(exp=NOW + 10 * DAY), released="2030-03-18"))
         self.assertFalse(due(claims(), machine="b" * 32))   # another PC's
@@ -204,7 +214,7 @@ class RoleChecks(unittest.TestCase):
 
     def test_a_renewed_token_is_kept(self):
         secrets = FakeSecrets(make_token(SECRET, claims()))
-        fresh = make_token(SECRET, claims(iat=NOW, exp=NOW + 14 * DAY))
+        fresh = make_token(SECRET, claims(iat=NOW, exp=NOW + 14 * DAY, supporter=True))
         service = FakeService(token=fresh)
         license = lic(secrets=secrets, post=service, checks_from=NOW)
         changed = []
