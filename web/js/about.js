@@ -144,8 +144,10 @@
     var row = el("tr");
     row.appendChild(el("td", null, "Discord"));
     var cell = el("td");
+    // A supporter has a Patreon role in the Discord server (the license token's `supporter`).
     cell.appendChild(el("span", null, lic.source === "license"
-      ? "Signed in for the members' chat; membership " + (lic.until ? "last checked " : "checked ") +
+      ? (lic.supporter ? "Signed in as a supporter, thank you" : "Signed in for the members' chat") +
+        "; membership " + (lic.until ? "last checked " : "checked ") +
         new Date(lic.since * 1000).toLocaleDateString()
       : LICENSE[lic.source] || "Not signed in"));
     if (lic.source === "license") {
