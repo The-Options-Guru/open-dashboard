@@ -87,14 +87,16 @@ def _order_line(o: dict, unit: str) -> str:
         return f"- {when} {_count(o['size'])} {unit} at {_price(o['vwap'])}: an auction cross, no side ({shape})"
     if o.get("off"):
         what = {
-            "hedge": "the stock leg of a package (sale condition: contingent), most often an options trade's "
-                     "delta hedge, at the package's price, no side",
+            "package": "one part of a contingent deal (sale condition) done with a trade in something else "
+                       "(options, another stock, an ETF basket, a future or a swap; the report doesn't say "
+                       "which), at the deal's price, no side",
             "avg": "an average-price booking of earlier fills (sale condition), no side",
             "priced": "priced off a benchmark or an earlier time (sale condition), no side",
             "late": "reported out of sequence (sale condition), no side",
         }.get(o.get("tag"), "off-exchange, reported away from the quote, no side")
         leg = o.get("leg")
         if leg:
+            what = "the stock side of an options trade done as one deal (its delta hedge), no side"
             what += (f"; matched to {leg['size']:,} {leg['contract']} options at {leg['price']:.2f}"
                      f"{' at the ask' if leg['side'] > 0 else ' at the bid' if leg['side'] < 0 else ''} "
                      f"in the same seconds ({leg['ratio']:.2f} shares per contract share)")

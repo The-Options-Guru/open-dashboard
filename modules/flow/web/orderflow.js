@@ -892,11 +892,14 @@
   }
 
   var KIND_TEXT = { bought: "BOUGHT", sold: "SOLD", mid: "MID", auction: "AUCTION", late: "LATE REPORT",
-                    hedge: "HEDGE", avg: "AVG PRICE", priced: "PRICED OFF" };
+                    "package": "PACKAGE", hedge: "HEDGE", avg: "AVG PRICE", priced: "PRICED OFF" };
   // What each label means, on hover: Help has the long version.
   var KIND_TITLE = {
-    hedge: "The stock side of a package, most often the delta hedge on an options trade, at the package's " +
-      "price. Not buying or selling in the stock: look at the options trade beside it.",
+    "package": "One part of a deal done together with a trade in something else, at the deal's price. The " +
+      "other part may be options outside what's recorded here, another stock (merger arb, a pair), an ETF " +
+      "against its holdings, a future or a swap: the report doesn't say. Not buying or selling in the stock.",
+    hedge: "The stock side of an options trade done as one deal: the shares that offset it, about the " +
+      "option's delta per contract. Not buying or selling in the stock: read the options trade below.",
     avg: "A broker's fills over time, booked to its client at their average price. The fills already " +
       "printed on their own; this is bookkeeping.",
     priced: "Priced off something else (a benchmark, a closing price, an earlier time), not the market " +
@@ -918,11 +921,11 @@
     unknown: "The recorder wasn't recording for all of the minute after.",
   };
 
-  /** A hedge's options trade (server/prints.py find_leg), or that none was
-   *  found beside it; absent while it's too soon to look. */
+  /** A package's options trade (server/prints.py find_leg), or that none
+   *  was found beside it; absent while it's too soon to look. */
   function legText(o) {
     if (o.leg === undefined) return "looking for its options trade…";
-    if (!o.leg) return "no options trade found beside it";
+    if (!o.leg) return "no options trade fits it";
     var l = o.leg;
     var at = l.side > 0 ? ", at the ask" : l.side < 0 ? ", at the bid" : "";
     return "with " + fmtInt(l.size) + " " + calc.contractName(l.contract, l.expiration, l.right, l.strike) +
@@ -958,7 +961,7 @@
       var sub = el("div", "flag-sub");
       sub.appendChild(el("span", "", o.prints + (o.prints === 1 ? " print" : " prints") +
         (o.prices > 1 ? " across " + o.prices + " prices, avg " + o.vwap.toFixed(dec) : "")));
-      if (kind === "hedge") sub.appendChild(el("span", "lp-leg", legText(o)));
+      if (kind === "hedge" || kind === "package") sub.appendChild(el("span", "lp-leg", legText(o)));
       if (o.outcome) {
         var tag = el("span", "flag-tag lp-outcome lp-" + o.outcome, OUTCOME_TEXT[o.outcome] || o.outcome);
         tag.title = OUTCOME_TITLE[o.outcome] || "";
@@ -1407,7 +1410,7 @@
       tipRow(fpTooltip, "Whole bar", fmtInt(b.vol) + ", delta " + fmtSigned(b.delta));
       if (fp.cols[ci].poc === p) tipRow(fpTooltip, "Busiest price", "of this bar");
       if (b.short) tipRow(fpTooltip, "Recorded", b.n + " of " + fpView.bucket + " min");
-      if (b.off) tipRow(fpTooltip, "Not trades then", fmtInt(b.off) + " (late, hedges, avg price), on no level");
+      if (b.off) tipRow(fpTooltip, "Not trades then", fmtInt(b.off) + " (late, packages, avg price), on no level");
       if (b.range && !b.closed) tipRow(fpTooltip, "Range bar", "still forming");
     }
     fpTooltip.classList.add("visible");

@@ -377,11 +377,13 @@
 
   /** A large order's label: what it was, never a direction it hadn't. One
    *  that isn't a trade at that moment says what its sale conditions call
-   *  it (server/prints.py `tag`): hedge, avg, priced or late; late when it
-   *  has none, only its distance from the quote. */
-  var NOT_NOW = { hedge: 1, avg: 1, priced: 1, late: 1 };
+   *  it (server/prints.py `tag`): package, avg, priced or late; late when
+   *  it has none, only its distance from the quote. A package is a hedge
+   *  once the options trade it fits is found beside it (`leg`). */
+  var NOT_NOW = { "package": 1, avg: 1, priced: 1, late: 1 };
   function orderKind(o) {
     if (o.auction) return "auction";
+    if (o.off && o.tag === "package" && o.leg) return "hedge";
     if (o.off) return NOT_NOW[o.tag] ? o.tag : "late";
     return o.side > 0 ? "bought" : o.side < 0 ? "sold" : "mid";
   }

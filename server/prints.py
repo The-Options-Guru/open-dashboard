@@ -30,13 +30,14 @@ Rules that are easy to undo:
     before it, and is the order most worth seeing (on /ES and /NQ the first
     version of this rule dropped 128 and 411 of a day's large orders that way).
   - **Sale conditions come first**, when the feed sends them (core/
-    saleconds.py). A hedge, average-price, derivatively priced or
+    saleconds.py). A package (contingent), average-price, derivatively priced or
     out-of-sequence print has no side and no level wherever it printed; an
     intermarket sweep (F) is a trade now wherever it printed (SPY
     2026-12-21 09:40:33: every exchange sold 50c under a quote stamped
     before the drop). The distance rules are for the rest, and for Tradier,
-    which sends none. Such an order is tagged with its kind (`tag`); a hedge
-    is matched to the options trade it hedged (`leg`, find_leg).
+    which sends none. Such an order is tagged with its kind (`tag`); a
+    package is matched to an options trade it may have hedged (`leg`,
+    find_leg), when one fits: that's what shows it as a hedge.
   - **A block is one print of BLOCK_SHARES or more** with a side: one
     trade negotiated whole, not an order eating the book (SPY 2026-12-21
     11:24:35: 475,889 shares 11c under the bid, off-exchange). Tagged
@@ -120,7 +121,7 @@ LATE_EXCH = ("D", "FINRA")
 LATE_FAR = 0.25
 LATE_FAR_SHARE = 0.0004
 BLOCK_SHARES = 10_000        # the exchanges' own definition of a block
-# A hedge's options trade: within this of the stock print, either way (the
+# A package's options trade: within this of the stock print, either way (the
 # 2026-12-21 matches were 50 ms to 1.1 s apart), and the shares between these
 # per share of the contracts (a delta: SPY's 86,000 for 2,000 calls, 0.43),
 # and within LEG_DELTA of the option's own delta at its price (NVDA's 27,000
@@ -389,7 +390,7 @@ class DayState:
             self._close_group()
             self.group_ts = ts
         # Prints that aren't trades now go together by what their conditions
-        # say they are, so a hedge and an average-price booking in the same
+        # say they are, so a package and an average-price booking in the same
         # millisecond stay two.
         tag = (kind if kind in saleconds.NOT_NOW else None) if s is None else None
         key = ("off", tag) if s is None else s
@@ -500,7 +501,7 @@ class Prints:
         return db
 
     def find_leg(self, symbol: str, o: dict) -> dict | None:
-        """The options trade a hedge order hedged: the largest print of
+        """The options trade a package order hedged: the largest print of
         `symbol`'s options within LEG_MS of it, on any options tape in this
         folder, whose contracts' shares the order's are LEG_RATIO of. None
         when there's none (an expiration not recorded, another kind of
@@ -596,7 +597,7 @@ class Prints:
                 for o in st.orders:
                     if o["size"] >= floor and o["tsMs"] + OUTCOME_MS + HOLD_MS >= since:
                         st.judge(o)
-                        if o.get("tag") == "hedge" and "leg" not in o and o["tsMs"] + LEG_MS <= st.through:
+                        if o.get("tag") == "package" and "leg" not in o and o["tsMs"] + LEG_MS <= st.through:
                             o["leg"] = self.find_leg(symbol, o) or {}
                         orders.append(_order_view(o))
                 out.update(available=True, tick=tick, through=st.through, autoMin=auto, min=floor,

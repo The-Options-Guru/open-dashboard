@@ -186,16 +186,16 @@ class StockUpload(unittest.TestCase):
         self.assertEqual(prints, 4)
 
     def test_sale_conditions_come_first(self):
-        # core/saleconds.py: a hedge or an average-price booking near the
+        # core/saleconds.py: a package or an average-price booking near the
         # quote is at no level; a sweep far through it is at its own.
         self.add(share(T0 + 1, 771.4, 100),                                   # ask
-                 share(T0 + 2, 771.4, 86_000, cond="@7 V"),                   # hedge, at the ask
+                 share(T0 + 2, 771.4, 86_000, cond="@7 V"),                   # package, at the ask
                  share(T0 + 3, 771.35, 7_900, exch="FINRA", cond="4 W"),      # average price, inside
                  share(T0 + 4, 770.80, 500, exch="NASDAQ", cond="F"),         # a sweep, 50c under
                  share(T0 + 5, 770.80, 300, cond="@F  "))                     # tastytrade's spelling
         levels, prints = pusher.stock_levels(self.db, "SPY", T0, T0 + MIN)[T0]
         self.assertEqual([lv[0] for lv in levels], [770.8, 771.4])
-        self.assertEqual(levels[1][1], 100)                                  # the hedge isn't buying
+        self.assertEqual(levels[1][1], 100)                                  # the package isn't buying
         self.assertEqual(levels[0][5], 800)                                  # under the bid: sold
         self.assertEqual(prints, 5)
 

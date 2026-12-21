@@ -15,10 +15,13 @@ the letter, wherever it sits.
 
 The codes that matter here, and the kind each gives:
 
-  hedge   7 (qualified contingent trade), V (contingent trade): the stock
-          leg of a package, most often an options trade's delta hedge, at
-          the package's price (SPY 86,000 at 10:08:07, 41c over the ask, with
-          2,000 Sep 2027 780 calls in the same second).
+  package 7 (qualified contingent trade), V (contingent trade): one part of
+          a deal done with a trade in something else, neither without the
+          other, at the deal's price. The other part may be options (a delta
+          hedge: SPY 86,000 at 10:08:07, 41c over the ask, with 2,000 Sep
+          2027 780 calls in the same second), another stock (merger arb, a
+          pair), an ETF against its basket, a future, a swap or a bond: the
+          condition doesn't say which.
   avg     W, B (average price): a broker's fills over time, booked to the
           client at their average. Those fills printed on their own already.
   priced  4 (derivatively priced), P (prior reference price): priced off
@@ -40,16 +43,16 @@ rules never make it a late report. Any other print (regular, odd lot,
 extended hours, cash) is left to those rules.
 """
 
-NOT_NOW = ("hedge", "avg", "priced", "late")
+NOT_NOW = ("package", "avg", "priced", "late")
 
 # Checked in this order: "UB" is an average-price booking reported late, and
 # average price says more about its price than lateness does.
-_KINDS = (("hedge", "7V"), ("avg", "WB"), ("priced", "4P"), ("late", "ZU"), ("auction", "OQ6M"),
+_KINDS = (("package", "7V"), ("avg", "WB"), ("priced", "4P"), ("late", "ZU"), ("auction", "OQ6M"),
           ("sweep", "F"))
 
 
 def kind(cond: str | None) -> str | None:
-    """hedge, avg, priced, late, auction or sweep; None for any other
+    """package, avg, priced, late, auction or sweep; None for any other
     print, and when the feed sent no conditions."""
     if not cond:
         return None

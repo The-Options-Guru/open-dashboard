@@ -585,7 +585,7 @@ def stock_levels(db, symbol, start_ms, end_ms):
     a 460k block on CHX 41c under the bid, and tastytrade naming its FINRA
     reports "Q").
 
-    Sale conditions come first, as there (core/saleconds.py): a hedge,
+    Sale conditions come first, as there (core/saleconds.py): a package,
     average-price, derivatively priced or out-of-sequence print is at no
     level however near its quote, and a sweep (F) is always at its own."""
     db.create_function("sale_kind", 1, saleconds.kind, deterministic=True)

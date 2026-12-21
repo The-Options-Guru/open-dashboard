@@ -282,7 +282,9 @@ test("orders are labelled by what they were, sizes offered around the auto one",
   assert.equal(of.orderKind({ side: 0 }), "mid");
   assert.equal(of.orderKind({ side: 0, off: true }), "late");
   assert.equal(of.orderKind({ side: 0, auction: true }), "auction");
-  assert.equal(of.orderKind({ side: 0, off: true, tag: "hedge" }), "hedge");
+  assert.equal(of.orderKind({ side: 0, off: true, tag: "package" }), "package");
+  assert.equal(of.orderKind({ side: 0, off: true, tag: "package", leg: null }), "package");
+  assert.equal(of.orderKind({ side: 0, off: true, tag: "package", leg: { size: 2000 } }), "hedge");
   assert.equal(of.orderKind({ side: 0, off: true, tag: "avg" }), "avg");
   assert.equal(of.orderKind({ side: 0, off: true, tag: "nonsense" }), "late");
   assert.equal(of.orderKind({ side: -1, tag: "block" }), "sold");     // a block keeps its side

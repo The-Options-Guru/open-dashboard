@@ -344,7 +344,7 @@ class StockTests(unittest.TestCase):
             self.t.add("SPY", t + i * 1000, 750.00, 20_000 + i, "ask", 749.99, 750.00, "Q", cond=cond)
         r = self.read(min_size=1, range_size=1.0)
         tags = {o["size"]: (o["side"], o.get("off"), o.get("tag")) for o in r["orders"]}
-        self.assertEqual(tags, {20_000: (0, True, "hedge"), 20_001: (0, True, "avg"), 20_002: (0, True, "priced"),
+        self.assertEqual(tags, {20_000: (0, True, "package"), 20_001: (0, True, "avg"), 20_002: (0, True, "priced"),
                                 20_003: (0, True, "late"), 20_004: (0, True, "avg")})
         self.assertEqual(r["off"], 100_010)
         self.assertEqual(r["bars"], [])                         # nothing to draw a bar from
@@ -354,9 +354,9 @@ class StockTests(unittest.TestCase):
         self.t.add("SPY", t, 750.00, 5_000, "ask", 749.99, 750.00, "Q", cond="@7 V")
         self.t.add("SPY", t, 750.01, 3_000, "ask", 749.99, 750.00, "Q", cond="@4 W")
         tags = sorted(o["tag"] for o in self.read(min_size=1)["orders"])
-        self.assertEqual(tags, ["avg", "hedge"])
+        self.assertEqual(tags, ["avg", "package"])
 
-    def test_a_hedge_is_matched_to_its_options_trade(self):
+    def test_a_package_is_matched_to_its_options_trade(self):
         # SPY 2026-12-21 10:08:07: 86,000 shares with 2,000 Sep 2027 780
         # calls in the same second, 0.43 shares per contract share.
         t = et("10:08:07", 400)
@@ -372,12 +372,12 @@ class StockTests(unittest.TestCase):
         finally:
             opts.close()
         o = [o for o in self.read(min_size=1)["orders"] if o["size"] == 86_000][0]
-        self.assertEqual(o["tag"], "hedge")
+        self.assertEqual(o["tag"], "package")
         self.assertEqual(o["leg"], {"tsMs": t + 200, "contract": "SPY270917C00780000", "expiration": "2027-09-17",
                                     "right": "C", "strike": 780.0, "price": 28.62, "size": 2_000, "side": 1,
                                     "ratio": 0.43})
 
-    def test_a_hedge_ratio_far_from_the_options_delta_is_not_its_hedge(self):
+    def test_a_ratio_far_from_the_options_delta_is_not_its_hedge(self):
         # NVDA 2026-12-21 10:40:12: 27,000 shares beside 3,000 puts 2.75
         # in the money (delta ~0.45): 0.09 a contract share, another trade.
         t = et("10:40:12", 500)
@@ -408,12 +408,12 @@ class StockTests(unittest.TestCase):
         self.assertGreaterEqual(o["size"], 3_187_967)
         self.assertNotIn("tag", o)
 
-    def test_a_hedge_with_no_options_trade_says_so(self):
+    def test_a_package_with_no_options_trade_says_so(self):
         t = et("11:07:32")
         self.t.add("SPY", t, 751.00, 120_000, "ask", 750.00, 750.01, "CHX", cond="7")
         self.t.add("SPY", t + 10_000, 750.00, 100, "ask", 749.99, 750.00, "Q")
         o = [o for o in self.read(min_size=1)["orders"] if o["size"] == 120_000][0]
-        self.assertEqual(o["tag"], "hedge")
+        self.assertEqual(o["tag"], "package")
         self.assertIsNone(o["leg"])
 
     def test_a_tape_from_before_conditions_reads(self):
