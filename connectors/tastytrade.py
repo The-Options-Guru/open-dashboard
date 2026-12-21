@@ -457,6 +457,20 @@ class TastytradeConnector(Connector, Quotes, QuoteBoard, Bars, OptionChains, Tra
 
     # -- capabilities -----------------------------------------------------------
 
+    @staticmethod
+    def _prev_close(q: dict, today: str | None = None) -> float | None:
+        """The close before today's session. tastytrade's day summary can lag:
+        on 2026-12-21 (a Monday, after the open) its summary-date was still
+        the Friday, so `prev-close` was Thursday's close and `close` Friday's.
+        While the summary is an earlier day than today (ET), its `close` is
+        the last close; once it is today's, `prev-close` is."""
+        today = today or datetime.now(ET).date().isoformat()
+        summary = q.get("summary-date")
+        close = _num(q.get("close"))
+        if isinstance(summary, str) and summary[:10] < today and close:
+            return close
+        return _num(q.get("prev-close"))
+
     def quote_board(self, symbols: list[str]) -> dict[str, dict]:
         asked, out = board_symbols(symbols, "/"), {}
         names = list(asked)
@@ -466,7 +480,7 @@ class TastytradeConnector(Connector, Quotes, QuoteBoard, Bars, OptionChains, Tra
                 if not isinstance(q, dict) or q.get("symbol") not in asked:
                     continue
                 # last-mkt is the regular session's last; `last` moves after hours too.
-                row = board_row(_num(q.get("last-mkt")) or _num(q.get("last")), _num(q.get("prev-close")))
+                row = board_row(_num(q.get("last-mkt")) or _num(q.get("last")), self._prev_close(q))
                 if row:
                     out[asked[q["symbol"]]] = row
         return board_checked(out, symbols, "tastytrade")
@@ -493,7 +507,7 @@ class TastytradeConnector(Connector, Quotes, QuoteBoard, Bars, OptionChains, Tra
                 raise ConnectorError(f"no tastytrade quote for {symbol}")
             q = items[0]
             return {"last": _num(q.get("last")), "close": _num(q.get("close")),
-                    "prevclose": _num(q.get("prev-close"))}
+                    "prevclose": self._prev_close(q)}
         return self._cached(f"quote:{symbol}", QUOTE_CACHE_S, load)
 
     def option_roots(self, symbol: str) -> list[str]:

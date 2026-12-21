@@ -498,6 +498,40 @@ class TastytradeQuirks(unittest.TestCase):
             c.option_roots("NOPE")
 
 
+class PrevClose(unittest.TestCase):
+    """A day summary that hasn't rolled: on Monday 2026-12-21 after the open
+    tastytrade still said summary-date 2026-12-18 (Friday), prev-close
+    Thursday's 376.03, close Friday's 393.33 (TSLA)."""
+
+    Q = {"summary-date": "2026-12-18", "prev-close": "376.03", "prev-close-date": "2026-12-17",
+         "close": "393.33", "last-mkt": "398.91"}
+
+    def test_a_lagging_summary_uses_its_close(self):
+        self.assertEqual(TastytradeConnector._prev_close(self.Q, "2026-12-21"), 393.33)
+
+    def test_todays_summary_uses_prev_close(self):
+        q = dict(self.Q, **{"summary-date": "2026-12-21", "close": "398.91", "prev-close": "393.33"})
+        self.assertEqual(TastytradeConnector._prev_close(q, "2026-12-21"), 393.33)
+
+    def test_no_summary_date_or_close_keeps_prev_close(self):
+        self.assertEqual(TastytradeConnector._prev_close({"prev-close": "100.0"}, "2026-12-21"), 100.0)
+        q = {"summary-date": "2026-12-18", "prev-close": "100.0"}
+        self.assertEqual(TastytradeConnector._prev_close(q, "2026-12-21"), 100.0)
+
+    def test_the_board_uses_it(self):
+        c, fake = tasty()
+        real = fake.get
+
+        def lagging(url, params=None, **kw):
+            res = real(url, params=params, **kw)
+            if params and "equity" in params and "index" not in params:
+                for q in res.json()["data"]["items"]:
+                    q.update({"summary-date": "2000-01-03", "close": "101.0"})
+            return res
+        fake.get = lagging
+        self.assertEqual(c.quote_board(["AAPL", "MSFT"])["AAPL"], {"last": 102.0, "prevclose": 101.0})
+
+
 class TastytradeFutures(unittest.TestCase):
     """Options on futures, named as connectors/futures_options.py names them."""
 
