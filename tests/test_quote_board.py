@@ -79,8 +79,7 @@ class Yahoo(unittest.TestCase):
 class NotForEveryone(unittest.TestCase):
     def test_one_at_a_time_sources_dont_offer_it(self):
         # IBKR and TOS RTD count each symbol against a limit of open lines;
-        # Cboe needs a download a symbol and refuses after about 65.
-        for name in ("ibkr", "tos_rtd", "cboe"):
+        for name in ("ibkr", "tos_rtd"):
             self.assertNotIn("quote_board", connector_class(name).capabilities(), name)
 
 

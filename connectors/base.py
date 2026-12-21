@@ -211,8 +211,7 @@ class QuoteBoard:
     """Hundreds of stocks' prices at once, for a view of the whole market
     (the Map tab). Only for a vendor that answers for many symbols in one
     call: not one that counts each symbol against a limit of open lines
-    (IBKR, TOS RTD), nor one that needs a call a symbol (Cboe, measured
-    2026-11-14: it refuses after about 65 quote files, even one a second)."""
+    (IBKR, TOS RTD), nor one that needs a call a symbol."""
     capability = "quote_board"
     # How often it's worth asking again, in seconds: the app keeps a reply
     # this long.

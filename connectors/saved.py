@@ -200,6 +200,13 @@ def read(path: Path) -> dict | None:
         raise ValueError(f"can't read {path}: {e}") from None
     if not isinstance(data, dict) or not isinstance(data.get("connections"), list):
         raise ValueError(f"{path} isn't a saved connections list")
+    # A removed connector's connection, and the routes to it, are left out
+    # (connectors RETIRED); the page's next save writes the list without it.
+    from . import RETIRED
+    gone = {e.get("id") for e in data["connections"] if isinstance(e, dict) and e.get("connector") in RETIRED}
+    if gone:
+        data = {**data, "connections": [e for e in data["connections"] if e.get("id") not in gone],
+                "capabilities": {k: v for k, v in (data.get("capabilities") or {}).items() if v not in gone}}
     return data
 
 

@@ -70,7 +70,7 @@ CONNECTORS = {"tradier": ["token"], "tastytrade": ["client_secret", "refresh_tok
               "sec_edgar": ["contact"], "free_delayed": [], "finnhub": ["api_key"], "ibkr": [],
               "ollama": ["model"], "google_ai": ["api_key"],
               "anthropic": ["api_key"], "openai": ["api_key"],
-              "massive": ["api_key"], "polymarket": [], "fred": ["api_key"], "cboe": []}
+              "massive": ["api_key"], "polymarket": [], "fred": ["api_key"]}
 # Those that run on this system (Connector.platforms): TOS RTD is Windows only.
 BUILT = [n for n in CONNECTORS if not (sys.platform != "win32" and n == "tos_rtd")]
 

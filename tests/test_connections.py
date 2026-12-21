@@ -88,6 +88,31 @@ class Settings(unittest.TestCase):
     def test_old_form_defaults_to_tradier(self):
         self.assertEqual(connection_settings({"tradier": {"token": "t"}})[0]["connector"], "tradier")
 
+    def test_a_retired_connector_is_left_out_without_a_word(self):
+        # Cboe, removed 2026-12-21: a member who had added it starts as before.
+        old = {"connections": [{"connector": "fake_bars"}, {"connector": "cboe", "id": "cboe"}],
+               "capabilities": {"option_chains": "cboe", "quotes": "fake_bars"}}
+        self.assertEqual([c["id"] for c in connection_settings(old)], ["fake_bars"])
+        routes = load_connections(old).describe()
+        self.assertEqual([c["id"] for c in routes["connections"]], ["fake_bars"])
+
+    def test_a_saved_retired_connection_is_dropped_with_its_routes(self):
+        import json
+        import tempfile
+        from pathlib import Path
+        from connectors import saved
+        with tempfile.TemporaryDirectory() as d:
+            path = Path(d) / "connections.json"
+            path.write_text(json.dumps({
+                "connections": [{"id": "fake_bars", "connector": "fake_bars", "values": {}},
+                                {"id": "cboe", "connector": "cboe", "values": {}}],
+                "capabilities": {"option_chains": "cboe", "quotes": "fake_bars"}}), encoding="utf-8")
+            data = saved.read(path)
+            self.assertEqual([e["id"] for e in data["connections"]], ["fake_bars"])
+            self.assertEqual(data["capabilities"], {"quotes": "fake_bars"})
+            eff = saved.effective({}, path, None)
+            self.assertEqual([c["id"] for c in load_connections(eff).describe()["connections"]], ["fake_bars"])
+
     def test_id_defaults_to_connector_name(self):
         self.assertEqual([c["id"] for c in connection_settings(TWO)], ["fake_chains", "fake_bars"])
 

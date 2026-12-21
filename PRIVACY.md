@@ -11,7 +11,7 @@ accounts (your broker, data providers, an AI provider). The app talks to each
 one directly, with your key, to get the data you ask for. Your keys stay in
 your computer's own key store (Windows Credential Manager, the Mac Keychain,
 or Linux's secret store), never in a file and never sent to us. Some sources
-are free and need no key, or a free one (Yahoo, Polymarket, Cboe, FRED, SEC
+are free and need no key, or a free one (Yahoo, Polymarket, FRED, SEC
 EDGAR); they too are used only once you add them. SEC EDGAR asks every program for a contact
 email, so the one you type there is sent with each request to the SEC.
 

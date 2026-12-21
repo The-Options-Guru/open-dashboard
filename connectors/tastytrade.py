@@ -150,8 +150,8 @@ BOARD_BATCH = 100           # symbols per /market-data/by-type call (its limit)
 # attempts". A refusal is kept REFUSED_HOLD_S and not asked again meanwhile.
 REFUSED_HOLD_S = 600
 QUOTES_REFUSED = ("tastytrade refuses quotes to this account (403). tastytrade's API prices contracts only for "
-                  "funded accounts. For option chains and quotes, add Cboe (delayed) or another source on the "
-                  "Connections tab and pick it there")
+                  "funded accounts. For option chains and quotes, add Yahoo Finance (free, delayed) or another "
+                  "source on the Connections tab and pick it there")
 TOKEN_MARGIN_S = 60          # refresh an access token this long before it expires
 # The DXLink token from /api-quote-tokens is good ~24 h; it's kept and reused
 # for this long, or until a stream refuses it. Fetching one for every chart

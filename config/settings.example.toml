@@ -14,7 +14,7 @@
 # Your data connections: one [[connections]] block per account. You can have
 # several, from different vendors. Available connectors: tradier, tastytrade,
 # tos_rtd, schwab, ibkr, free_delayed, openrouter, google_ai, anthropic,
-# openai, ollama, sec_edgar, finnhub, massive, fred, polymarket, cboe.
+# openai, ollama, sec_edgar, finnhub, massive, fred, polymarket.
 [[connections]]
 connector = "tradier"
 token = ""                # your Tradier API access token
@@ -84,15 +84,6 @@ base_url = "https://api.tradier.com/v1"
 # carry no greeks (the app works them out). No futures, no time & sales.
 # [[connections]]
 # connector = "free_delayed"
-
-# Cboe: delayed option chains with Cboe's own greeks, open interest and
-# volume for indices (SPX, NDX, RUT, VIX), ETFs and stocks, plus quotes, with
-# no account or key. Unofficial like Yahoo: it reads the files Cboe's website
-# does, its terms are for personal non-commercial use, and it can stop working
-# whenever Cboe changes them. About 15 minutes old. No futures; bars only for
-# today (1 and 5 minutes) and daily.
-# [[connections]]
-# connector = "cboe"
 
 # OpenRouter: an AI model for the AI tab, with your own OpenRouter key. The
 # model is any id from openrouter.ai/models; ":free" ones cost nothing but are

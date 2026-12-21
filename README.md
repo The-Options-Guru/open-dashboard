@@ -44,7 +44,7 @@ than one can. When the one you picked doesn't cover futures (Tradier
 doesn't), the app uses another of your connections that does, such as
 tastytrade or IBKR, for `/ES` and the like.
 
-No account at all? Start with the free, delayed sources (Cboe, Yahoo) and
+No account at all? Start with the free, delayed source (Yahoo Finance) and
 add a broker later.
 
 | Source | What it provides | Account |
@@ -54,7 +54,6 @@ add a broker later.
 | **Interactive Brokers** (IB Gateway) | Quotes, price history, option chains, live time & sales, futures, the order book | Brokerage account |
 | **Schwab** | Quotes, price history, option chains | Brokerage account + developer app |
 | **thinkorswim** (TOS RTD, Windows) | Quotes and option chains, from your running thinkorswim | Schwab account |
-| **Cboe** | Quotes, price history, option chains, delayed | Free, no key |
 | **Yahoo Finance** | Quotes, price history, option chains, delayed | Free, no key |
 | **Finnhub** | News, earnings calendar, company profiles | Free key |
 | **Massive** | News with sentiment | Free key |

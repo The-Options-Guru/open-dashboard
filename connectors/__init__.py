@@ -43,13 +43,18 @@ BUILTIN = {
     "openai": "connectors.openai:OpenAIConnector",
     "sec_edgar": "connectors.sec_edgar:SecEdgarConnector",
     "free_delayed": "connectors.free_delayed:FreeDelayedConnector",
-    "cboe": "connectors.cboe:CboeConnector",
     "finnhub": "connectors.finnhub:FinnhubConnector",
     "massive": "connectors.massive:MassiveConnector",
     "fred": "connectors.fred:FredConnector",
     "polymarket": "connectors.polymarket:PolymarketConnector",
     "ibkr": "connectors.ibkr:IbkrConnector",
 }
+
+# Connectors that were removed. A saved connection of one is left out
+# without a word, with any [capabilities] routes to it, so a member who had
+# added it starts as before, minus it. Cboe began answering every automated
+# request 403 (2026-12-21).
+RETIRED = frozenset({"cboe"})
 
 _registered: dict[str, type[Connector]] = {}
 
@@ -173,6 +178,8 @@ def connection_settings(settings: dict) -> list[dict]:
     for entry in raw:
         if not entry.get("connector"):
             raise ValueError("a [[connections]] entry in config/settings.toml has no connector")
+        if entry["connector"] in RETIRED and entry["connector"] not in _registered:
+            continue
         cid = entry.get("id") or entry["connector"]
         if cid in seen:
             raise ValueError(f"two connections are called {cid!r}: give each its own id")
@@ -230,9 +237,17 @@ def _here(settings: dict) -> tuple[list[dict], dict]:
     """The connections that run on this computer (Connector.platforms), and
     the settings without the [capabilities] routes to the others."""
     entries = connection_settings(settings)
-    away = {e["id"] for e in entries if not connector_class(e["connector"]).runs_here()}
+    away = {e["id"] for e in entries if not connector_class(e["connector"]).runs_here()} | _retired_ids(settings)
     caps = {k: v for k, v in settings.get("capabilities", {}).items() if v not in away}
     return [e for e in entries if e["id"] not in away], {**settings, "capabilities": caps}
+
+
+def _retired_ids(settings: dict) -> set[str]:
+    """The ids of settings.toml's connections of a RETIRED connector, whose
+    [capabilities] routes go with them."""
+    raw = settings.get("connections") if isinstance(settings.get("connections"), list) else []
+    return {e.get("id") or e["connector"] for e in raw
+            if isinstance(e, dict) and e.get("connector") in RETIRED and e["connector"] not in _registered}
 
 
 def serving_id(settings: dict, capability: str) -> str | None:

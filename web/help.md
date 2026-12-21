@@ -22,8 +22,8 @@ It applies to today and to past days alike: the Flow tab's charts, totals, large
 
 ## Which tabs need what
 
-- **Exposure, Chain:** a connection that provides option chains (Tradier, tastytrade, Schwab, IBKR, TOS RTD (Windows only), or Cboe or Yahoo Finance for free delayed data; neither has futures).
-  - **tastytrade needs a funded account for this.** tastytrade's API gives prices only to funded accounts; an unfunded one gets "tastytrade refuses quotes to this account (403)". Add Cboe (delayed) on the Connections tab and pick it for option chains and quotes. The Recorder still uses tastytrade's list of contracts, without open interest.
+- **Exposure, Chain:** a connection that provides option chains (Tradier, tastytrade, Schwab, IBKR, TOS RTD (Windows only), or Yahoo Finance for free delayed data, without futures).
+  - **tastytrade needs a funded account for this.** tastytrade's API gives prices only to funded accounts; an unfunded one gets "tastytrade refuses quotes to this account (403)". Add Yahoo Finance (free, delayed) on the Connections tab and pick it for option chains and quotes. The Recorder still uses tastytrade's list of contracts, without open interest.
 - **Flow, Recorder:** a connection that streams live trades (Tradier, tastytrade or IBKR). The Connections tab has three recorder choices, so each kind of trade can come from the connection best at it:
   - **Recorder (options):** your stocks' option trades (options flow, large orders). tastytrade and Tradier are good at these.
   - **Recorder (stock trades):** the stocks' own trades (footprint, delta, range bars, large prints). IBKR sends the most complete stock tape, but only for a handful of stocks at once. Unless you pick one, the same connection as Recorder (options) records both.
@@ -33,7 +33,7 @@ It applies to today and to past days alike: the Flow tab's charts, totals, large
 - **News:** a free Finnhub key (headlines and earnings) or a free Massive key (headlines only). For the economic calendar, a free FRED key too.
 - **Insiders:** the SEC EDGAR connection, which only needs your email address.
 - **Odds:** the Polymarket connection, which needs no account or key.
-- **Map:** a connection that can price hundreds of stocks at once (tastytrade, Schwab, Tradier, or Yahoo Finance for free delayed prices). Cboe, IBKR and TOS RTD can't.
+- **Map:** a connection that can price hundreds of stocks at once (tastytrade, Schwab, Tradier, or Yahoo Finance for free delayed prices). IBKR and TOS RTD can't.
 - **Chat:** nothing to connect. It's for members of our Discord server, who sign in with Discord (below).
 
 # Members' chat and Discord
@@ -501,7 +501,7 @@ Every company in the S&P 500 as a bubble, grouped by sector. A bubble's size is 
 - **Full colour at** sets how big a move gets the strongest colour. On a quiet day pick ±1% to see more contrast; on a wild one pick ±5%.
 - **Find** highlights the companies whose ticker or name matches what you type.
 - **How fresh it is:** the map asks for every price again about once a minute while the tab is open. Yahoo Finance prices are about 15 minutes delayed; tastytrade, Schwab and Tradier are live.
-- **Which connections work:** tastytrade, Schwab, Tradier and Yahoo Finance, because they answer for hundreds of companies in a few calls. Cboe, IBKR and TOS RTD only give one company at a time and cut off long before 500, so with only those, add the free Yahoo Finance connection for the map.
+- **Which connections work:** tastytrade, Schwab, Tradier and Yahoo Finance, because they answer for hundreds of companies in a few calls. IBKR and TOS RTD only give one company at a time and cut off long before 500, so with only those, add the free Yahoo Finance connection for the map.
 - **The list and the sizes come with the app** and are updated with each release, so a company that just joined or left the index may be missing or still shown until the next update. Sizes are rounded and only set how big a bubble is drawn.
 - The app is not sponsored or endorsed by S&P Dow Jones Indices. S&P 500 is its trademark, named here only to say which companies are listed.
 
