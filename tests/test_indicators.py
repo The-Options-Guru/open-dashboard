@@ -150,6 +150,45 @@ class BuiltIns(unittest.TestCase):
         self.assertEqual(first["t"][11:16], "09:30")
         self.assertAlmostEqual(got[40], (first["h"] + first["l"] + first["c"]) / 3)
 
+    def test_vwap_from_9_30_is_regular_hours_only(self):
+        # A future's hourly bars, Sunday 18:00 to Tuesday 17:00 ET: the
+        # session open starts over at 18:00, "9:30 ET" at each day's first bar
+        # from 09:30 and is blank outside 09:30-16:00.
+        bars, t = [], 0
+        for day, hours in (("2030-01-06", range(18, 24)), ("2030-01-07", range(0, 24)),
+                           ("2030-01-08", range(0, 18))):
+            for h in hours:
+                for m in (0, 30):
+                    t += 1
+                    c = 100 + math.sin(t / 4)
+                    bars.append({"t": f"{day}T{h:02d}:{m:02d}:00", "o": c, "h": c + 0.5, "l": c - 0.5,
+                                 "c": c, "v": 100 + t % 7 * 10})
+        got = run("vwap.js", bars, start="9:30 ET")["out"]["vwap"]
+        want, pv, vol, day = [], 0.0, 0.0, None
+        for b in bars:
+            hm = b["t"][11:16]
+            if not "09:30" <= hm < "16:00":
+                want.append(None)
+                continue
+            if b["t"][:10] != day:
+                pv, vol, day = 0.0, 0.0, b["t"][:10]
+            pv += b["c"] * b["v"]   # typical price: (c + 0.5 + c - 0.5 + c) / 3
+            vol += b["v"]
+            want.append(pv / vol)
+        self.assertSeries(got, want)
+        first = next(i for i, b in enumerate(bars) if b["t"] == "2030-01-08T09:30:00")
+        self.assertAlmostEqual(got[first], bars[first]["c"])   # starts over at 9:30
+        # The default still starts over at the session open, 18:00 the evening before.
+        default = run("vwap.js", bars)["out"]["vwap"]
+        evening = next(i for i, b in enumerate(bars) if b["t"] == "2030-01-07T18:00:00")
+        self.assertAlmostEqual(default[evening], bars[evening]["c"])
+        self.assertIsNotNone(default[evening - 1])
+
+    def test_vwap_from_9_30_on_daily_bars_is_each_day(self):
+        daily = [dict(b, t=b["t"][:10] + "T00:00:00") for b in self.bars[::40]]
+        self.assertEqual(run("vwap.js", daily, start="9:30 ET")["out"]["vwap"],
+                         run("vwap.js", daily)["out"]["vwap"])
+
     def test_vwap_is_blank_without_volume(self):
         bars = [dict(b, v=0) for b in self.bars]
         self.assertTrue(all(v is None for v in run("vwap.js", bars)["out"]["vwap"]))

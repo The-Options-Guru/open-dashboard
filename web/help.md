@@ -206,7 +206,7 @@ Anchored VWAP is the volume-weighted average price from a bar you choose onward.
 - **Cash indices have no volume.** SPX and NDX show nothing. Use SPY or QQQ, or /ES or /NQ.
 - **An anchor older than the loaded bars** isn't drawn. Pick a longer timeframe to reach it.
 
-Futures sessions start at 6 pm ET, so the session VWAP on /ES or /NQ starts over then, not at midnight.
+Futures sessions start at 6 pm ET, so the session VWAP on /ES or /NQ starts over then, not at midnight. To start it at the 9:30 ET open instead, set the VWAP's **Starts at** to **9:30 ET**: it then covers regular hours only (9:30 am to 4 pm ET) and is blank outside them.
 
 ## Drawing on the chart
 
