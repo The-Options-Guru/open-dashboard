@@ -86,9 +86,22 @@ def _order_line(o: dict, unit: str) -> str:
     if o.get("auction"):
         return f"- {when} {_count(o['size'])} {unit} at {_price(o['vwap'])}: an auction cross, no side ({shape})"
     if o.get("off"):
-        return (f"- {when} {_count(o['size'])} {unit} at {_price(o['vwap'])}: off-exchange, reported away from "
-                f"the quote, no side ({shape})")
+        what = {
+            "hedge": "the stock leg of a package (sale condition: contingent), most often an options trade's "
+                     "delta hedge, at the package's price, no side",
+            "avg": "an average-price booking of earlier fills (sale condition), no side",
+            "priced": "priced off a benchmark or an earlier time (sale condition), no side",
+            "late": "reported out of sequence (sale condition), no side",
+        }.get(o.get("tag"), "off-exchange, reported away from the quote, no side")
+        leg = o.get("leg")
+        if leg:
+            what += (f"; matched to {leg['size']:,} {leg['contract']} options at {leg['price']:.2f}"
+                     f"{' at the ask' if leg['side'] > 0 else ' at the bid' if leg['side'] < 0 else ''} "
+                     f"in the same seconds ({leg['ratio']:.2f} shares per contract share)")
+        return f"- {when} {_count(o['size'])} {unit} at {_price(o['vwap'])}: {what} ({shape})"
     side = {1: "bought", -1: "sold"}.get(o["side"], "at mid or unknown side")
+    if o.get("tag") == "block":
+        side = f"a single negotiated block, {side}"
     outcome = {
         "moved": "price then moved its way",
         "held": "price held, without moving its way",

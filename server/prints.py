@@ -29,6 +29,18 @@ Rules that are easy to undo:
     Not a near one: a sweep on an exchange prints beyond the quote stamped
     before it, and is the order most worth seeing (on /ES and /NQ the first
     version of this rule dropped 128 and 411 of a day's large orders that way).
+  - **Sale conditions come first**, when the feed sends them (core/
+    saleconds.py). A hedge, average-price, derivatively priced or
+    out-of-sequence print has no side and no level wherever it printed; an
+    intermarket sweep (F) is a trade now wherever it printed (SPY
+    2026-12-21 09:40:33: every exchange sold 50c under a quote stamped
+    before the drop). The distance rules are for the rest, and for Tradier,
+    which sends none. Such an order is tagged with its kind (`tag`); a hedge
+    is matched to the options trade it hedged (`leg`, find_leg).
+  - **A block is one print of BLOCK_SHARES or more** with a side: one
+    trade negotiated whole, not an order eating the book (SPY 2026-12-21
+    11:24:35: 475,889 shares 11c under the bid, off-exchange). Tagged
+    `block`; a stock's only.
   - **A bar never spans time not recorded.** When the recorder was off, the
     bar in progress ends and the next starts fresh, marked `gapBefore`;
     an order's outcome across such a hole is unknown, never a guess.
@@ -60,6 +72,7 @@ import time
 from datetime import datetime, timezone
 from pathlib import Path
 
+from core import blackscholes, saleconds
 from core.sessions import ET, is_future
 
 DAY_MS = 86_400_000
@@ -106,13 +119,30 @@ LATE_EXCH = ("D", "FINRA")
 # quote, a real price). Keep in step with recorder/pusher.py LATE_FAR_*.
 LATE_FAR = 0.25
 LATE_FAR_SHARE = 0.0004
+BLOCK_SHARES = 10_000        # the exchanges' own definition of a block
+# A hedge's options trade: within this of the stock print, either way (the
+# 2026-12-21 matches were 50 ms to 1.1 s apart), and the shares between these
+# per share of the contracts (a delta: SPY's 86,000 for 2,000 calls, 0.43),
+# and within LEG_DELTA of the option's own delta at its price (NVDA's 27,000
+# at 10:40:12 came beside 3,000 puts of delta ~0.45: 0.09, not its hedge).
+LEG_MS = 3_000
+LEG_RATIO = (0.02, 1.05)
+LEG_DELTA = 0.12
+LEG_RATE = 0.05             # the dashboard's default risk_free_rate
 
 
-def side_of(side: str, price: float, bid, ask, tick: float, exch: str = "", far: bool = True) -> int:
-    """1 bought, -1 sold, 0 neither; None for a late report: an off-exchange
+def side_of(side: str, price: float, bid, ask, tick: float, exch: str = "", far: bool = True,
+            kind: str | None = None) -> int:
+    """1 bought, -1 sold, 0 neither; None for a print that isn't a trade at
+    that moment and price (no side, no price move): one whose sale
+    conditions say so (`kind`, saleconds.NOT_NOW), else an off-exchange
     print away from its own quote by more than a tick, or a stock's print
-    on any venue more than LATE_FAR away (no side, no price move)."""
-    if bid is not None and ask is not None and ask >= bid > 0:
+    on any venue more than LATE_FAR away. Never a sweep's."""
+    if kind in saleconds.NOT_NOW:
+        return None
+    if kind == "auction":       # a real price, nobody's side
+        return 0
+    if kind != "sweep" and bid is not None and ask is not None and ask >= bid > 0:
         out = max(price - ask, bid - price)
         if exch in LATE_EXCH and out > max(tick, 1e-9) + 1e-9:
             return None
@@ -257,6 +287,7 @@ class DayState:
         self.group = {}                     # side -> the order being gathered, this ms
         self.group_ts = None
         self.coverage = Coverage([])
+        self.has_cond = None
         self.auctions = []
         if not is_future(symbol):
             midnight = int(datetime.fromisoformat(day).replace(tzinfo=ET).timestamp() * 1000)
@@ -270,9 +301,13 @@ class DayState:
     # -- reading ---------------------------------------------------------
 
     def _rows(self, db, after: int, upto: int):
+        # A tape the recorder hasn't opened since 0.9.81 has no conditions.
+        if self.has_cond is None:
+            self.has_cond = any(r[1] == "cond" for r in db.execute("PRAGMA table_info(stock_prints)"))
         return db.execute(
-            """SELECT ts_ms, price, size * seen, side, bid, ask, exch FROM stock_prints
-                WHERE symbol = ? AND ts_ms > ? AND ts_ms <= ? ORDER BY ts_ms, rowid""",
+            f"""SELECT ts_ms, price, size * seen, side, bid, ask, exch, {"cond" if self.has_cond else "NULL"}, size
+                  FROM stock_prints
+                 WHERE symbol = ? AND ts_ms > ? AND ts_ms <= ? ORDER BY ts_ms, rowid""",
             (self.symbol, after, upto))
 
     def update(self, db, now_ms: int):
@@ -282,8 +317,8 @@ class DayState:
         if upto <= self.through:
             return
         self.coverage = Coverage.read(db, self.symbol)
-        for ts, price, size, side, bid, ask, exch in self._rows(db, self.through, upto):
-            self._feed(ts, price, size, side, bid, ask, exch, self.ranges.values())
+        for ts, price, size, side, bid, ask, exch, cond, one in self._rows(db, self.through, upto):
+            self._feed(ts, price, size, side, bid, ask, exch, saleconds.kind(cond), one, self.ranges.values())
         self.through = upto
         self._close_group()
         if upto >= self.end - 1:
@@ -311,10 +346,10 @@ class DayState:
         eps = (self.tick or 0.01) / 1000
         tick = self.tick or 0.01
         prev = None
-        for ts, price, sz, side, bid, ask, exch in self._rows(db, self.start - 1, self.through):
+        for ts, price, sz, side, bid, ask, exch, cond, _ in self._rows(db, self.start - 1, self.through):
             if prev is not None and not self.coverage.whole(prev, ts):
                 rb.gap()
-            rb.add(ts, price, sz, side_of(side, price, bid, ask, tick, exch, self.far(ts)), eps)
+            rb.add(ts, price, sz, side_of(side, price, bid, ask, tick, exch, self.far(ts), saleconds.kind(cond)), eps)
             prev = ts
             if rb.count() > MAX_BARS:
                 return None
@@ -325,11 +360,12 @@ class DayState:
 
     # -- one print -------------------------------------------------------
 
-    def _feed(self, ts, price, size, side, bid, ask, exch, ranges):
+    def _feed(self, ts, price, size, side, bid, ask, exch, kind, one, ranges):
+        """One print: `size` its shares with repeats, `one` a single fill's."""
         if self.futures:
             self._step(price)
         tick = self.tick or 0.01
-        s = side_of(side, price, bid, ask, tick, exch, self.far(ts))
+        s = side_of(side, price, bid, ask, tick, exch, self.far(ts), kind)
         if self.last_ts is not None and ranges and not self.coverage.whole(self.last_ts, ts):
             for rb in ranges:
                 rb.gap()
@@ -352,11 +388,20 @@ class DayState:
         if ts != self.group_ts:
             self._close_group()
             self.group_ts = ts
-        key = 2 if s is None else s
+        # Prints that aren't trades now go together by what their conditions
+        # say they are, so a hedge and an average-price booking in the same
+        # millisecond stay two.
+        tag = (kind if kind in saleconds.NOT_NOW else None) if s is None else None
+        key = ("off", tag) if s is None else s
         g = self.group.get(key)
         if g is None:
             g = self.group[key] = {"tsMs": ts, "side": 0 if s is None else s, "off": s is None, "size": 0,
-                                   "pv": 0.0, "lo": price, "hi": price, "prints": 0, "prices": set()}
+                                   "pv": 0.0, "lo": price, "hi": price, "prints": 0, "prices": set(),
+                                   "tag": tag}
+        if kind == "auction" and not self.futures:
+            g["cross"] = True
+        if s is not None and not self.futures and (one or 0) >= BLOCK_SHARES:
+            g["tag"] = "block"
         g["size"] += size
         g["pv"] += price * size
         g["lo"] = min(g["lo"], price)
@@ -374,7 +419,7 @@ class DayState:
             if size < self.keep_floor:
                 continue
             g["prices"] = len(g["prices"])
-            if g["prints"] == 1 and any(a <= g["tsMs"] < b for a, b in self.auctions):
+            if g.get("cross") or (g["prints"] == 1 and any(a <= g["tsMs"] < b for a, b in self.auctions)):
                 g["auction"] = True
                 g["side"] = 0
             g["outcome"] = None if g["off"] or g["side"] == 0 else "pending"
@@ -454,6 +499,48 @@ class Prints:
         db.execute("PRAGMA busy_timeout = 5000")
         return db
 
+    def find_leg(self, symbol: str, o: dict) -> dict | None:
+        """The options trade a hedge order hedged: the largest print of
+        `symbol`'s options within LEG_MS of it, on any options tape in this
+        folder, whose contracts' shares the order's are LEG_RATIO of. None
+        when there's none (an expiration not recorded, another kind of
+        package). Read once per order, after LEG_MS."""
+        if is_future(symbol):
+            return None
+        best = None
+        for path in sorted(self.folder.glob("tape-*.sqlite")):
+            if path.name.endswith("-futures.sqlite"):
+                continue
+            try:
+                db = self._open(path)
+            except sqlite3.Error:
+                continue
+            try:
+                for exp in _expirations(db, o["tsMs"]):
+                    rows = db.execute(
+                        """SELECT ts_ms, symbol, right, strike, price, SUM(size * seen), side FROM prints
+                            WHERE expiration = ? AND ts_ms BETWEEN ? AND ? AND symbol > ? AND symbol < ?
+                            GROUP BY ts_ms, symbol, side""",
+                        (exp, o["tsMs"] - LEG_MS, o["tsMs"] + LEG_MS, symbol + "0", symbol + ":")).fetchall()
+                    for ts, contract, right, strike, price, size, side in rows:
+                        ratio = o["size"] / (size * 100) if size else 0
+                        if not LEG_RATIO[0] <= ratio <= LEG_RATIO[1]:
+                            continue
+                        delta = option_delta(o["pv"] / o["size"], strike, exp, right, price, ts)
+                        if delta is not None and abs(ratio - delta) > LEG_DELTA:
+                            continue
+                        key = (size, -abs(ts - o["tsMs"]))
+                        if best is None or key > best[0]:
+                            best = (key, {"tsMs": ts, "contract": contract, "expiration": exp, "right": right,
+                                          "strike": strike, "price": price, "size": size,
+                                          "side": 1 if side in BUY else -1 if side in SELL else 0,
+                                          "ratio": round(ratio, 3)})
+            except sqlite3.Error:
+                continue
+            finally:
+                db.close()
+        return best[1] if best else None
+
     def prior_day(self, db, symbol: str, day: str) -> str | None:
         """The newest earlier day with prints of `symbol` in this file."""
         futures = is_future(symbol)
@@ -509,6 +596,8 @@ class Prints:
                 for o in st.orders:
                     if o["size"] >= floor and o["tsMs"] + OUTCOME_MS + HOLD_MS >= since:
                         st.judge(o)
+                        if o.get("tag") == "hedge" and "leg" not in o and o["tsMs"] + LEG_MS <= st.through:
+                            o["leg"] = self.find_leg(symbol, o) or {}
                         orders.append(_order_view(o))
                 out.update(available=True, tick=tick, through=st.through, autoMin=auto, min=floor,
                            keptFrom=st.keep_floor, volume=st.volume, off=st.off, orders=orders,
@@ -527,6 +616,39 @@ class Prints:
             db.close()
 
 
+def option_delta(spot: float, strike: float, expiration: str, right: str, price: float, ts_ms: int):
+    """An option's delta, as a size (0 to 1), at the price it traded for;
+    1 when that's at or under what it's worth exercised (deep in the
+    money); None when its price can't be explained."""
+    try:
+        close = datetime.fromisoformat(expiration).replace(hour=16, tzinfo=ET)
+    except ValueError:
+        return None
+    t = (close.timestamp() * 1000 - ts_ms) / (365.0 * DAY_MS)
+    kind = "call" if right == "C" else "put"
+    if t <= 0:
+        return None
+    if price <= blackscholes.intrinsic(spot, strike, kind) + 1e-6:
+        return 1.0
+    sigma = blackscholes.implied_volatility(price, spot, strike, t, LEG_RATE, kind)
+    if sigma is None:
+        return None
+    return abs(blackscholes.bs_delta(spot, strike, t, LEG_RATE, sigma, kind))
+
+
+def _expirations(db, ts_ms: int) -> list[str]:
+    """The expirations in a tape's options prints that hadn't expired by
+    `ts_ms`'s day, one index probe each (prints_exp_ts)."""
+    day = datetime.fromtimestamp(ts_ms / 1000, ET).date().isoformat()
+    rows = db.execute(
+        """WITH RECURSIVE e(x) AS (
+               SELECT MIN(expiration) FROM prints WHERE expiration >= ?
+               UNION ALL
+               SELECT (SELECT MIN(expiration) FROM prints WHERE expiration > x) FROM e WHERE x IS NOT NULL)
+           SELECT x FROM e WHERE x IS NOT NULL""", (day,)).fetchall()
+    return [r[0] for r in rows]
+
+
 def _order_view(o: dict) -> dict:
     v = {"tsMs": o["tsMs"], "side": o["side"], "size": o["size"], "vwap": round(o["pv"] / o["size"], 6),
          "lo": o["lo"], "hi": o["hi"], "prints": o["prints"], "prices": o["prices"]}
@@ -534,6 +656,10 @@ def _order_view(o: dict) -> dict:
         v["off"] = True
     if o.get("auction"):
         v["auction"] = True
+    elif o.get("tag"):
+        v["tag"] = o["tag"]
+    if o.get("leg") is not None:
+        v["leg"] = o["leg"] or None
     if o["outcome"]:
         v["outcome"] = o["outcome"]
     if "best" in o:

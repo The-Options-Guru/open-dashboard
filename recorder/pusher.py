@@ -31,13 +31,20 @@ Runs inside record.py once a minute. Also a CLI for backfilling by hand:
 
 import json
 import sqlite3
+import sys
 import time
 import urllib.error
 import urllib.request
 from datetime import datetime, timedelta
 from zoneinfo import ZoneInfo
 
-from store import LEGACY_ROOT, migrate, multiplier
+from pathlib import Path
+
+if str(Path(__file__).resolve().parent.parent) not in sys.path:
+    sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
+from core import saleconds  # noqa: E402 -- needs the repo on the path
+
+from store import LEGACY_ROOT, migrate, multiplier  # noqa: E402
 
 # Column order within each strike row, after the strike. Mirrors FLOW_SIDES in
 # server/tape.py -- the two must move together.
@@ -55,8 +62,9 @@ LATE_FAR_SHARE = 0.0004
 AUCTION_WINDOWS = ((9 * 3600 + 30 * 60, 9 * 3600 + 30 * 60 + 10), (16 * 3600, 16 * 3600 + 5))
 ET = ZoneInfo("America/New_York")
 # Raised when a stock minute's levels are built differently, so the backfill
-# window is re-sent once in the new way (2: LATE_FAR, 2026-12-19).
-STOCK_UPLOAD_FORMAT = 2
+# window is re-sent once in the new way (2: LATE_FAR, 2026-12-19; 3: sale
+# conditions, 2026-12-21).
+STOCK_UPLOAD_FORMAT = 3
 MINUTE_MS = 60_000
 # How long after a minute ends before it is treated as complete. Prints arrive
 # within ~50 ms of their timestamp (measured), so this is generous.
@@ -575,7 +583,13 @@ def stock_levels(db, symbol, start_ms, end_ms):
     2026-11-25: 2.6M shares at $718.53 with SPY at $703). So is a stock's
     print on any venue more than LATE_FAR outside its quote (SPY 2026-12-18:
     a 460k block on CHX 41c under the bid, and tastytrade naming its FINRA
-    reports "Q")."""
+    reports "Q").
+
+    Sale conditions come first, as there (core/saleconds.py): a hedge,
+    average-price, derivatively priced or out-of-sequence print is at no
+    level however near its quote, and a sweep (F) is always at its own."""
+    db.create_function("sale_kind", 1, saleconds.kind, deterministic=True)
+    not_now = ",".join(f"'{k}'" for k in saleconds.NOT_NOW)
     if symbol.startswith("/"):
         far = "0"
     else:
@@ -584,11 +598,13 @@ def stock_levels(db, symbol, start_ms, end_ms):
     rows = db.execute(
         f"""SELECT (ts_ms / 60000) * 60000 AS m, CAST(ROUND(price * 100) AS INTEGER) AS cents, side,
                   SUM(size * seen), SUM(seen),
-                  (bid IS NOT NULL AND ask IS NOT NULL AND bid > 0 AND ask >= bid
+                  (COALESCE(sale_kind(cond), '') IN ({not_now})
+                   OR (COALESCE(sale_kind(cond), '') != 'sweep'
+                   AND bid IS NOT NULL AND ask IS NOT NULL AND bid > 0 AND ask >= bid
                    AND ((exch IN ({",".join("?" * len(OFF_EXCHANGE))})
                          AND (price > ask + {LATE_SLACK} OR price < bid - {LATE_SLACK}))
                         OR ({far} AND (price > ask + MAX({LATE_FAR}, price * {LATE_FAR_SHARE}) + 1e-9
-                                       OR price < bid - MAX({LATE_FAR}, price * {LATE_FAR_SHARE}) - 1e-9)))) AS late
+                                       OR price < bid - MAX({LATE_FAR}, price * {LATE_FAR_SHARE}) - 1e-9))))) AS late
              FROM stock_prints
             WHERE symbol = ? AND ts_ms >= ? AND ts_ms < ?
             GROUP BY m, cents, side, late""", (*OFF_EXCHANGE, symbol, start_ms, end_ms)).fetchall()

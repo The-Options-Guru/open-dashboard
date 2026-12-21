@@ -38,12 +38,19 @@ class Tape:
                         (start, end, DAY, symbol))
         self.db.commit()
 
-    def add(self, symbol, ts, price, size, side, bid=None, ask=None, exch="G", seen=1):
+    def add(self, symbol, ts, price, size, side, bid=None, ask=None, exch="G", seen=1, cond=None):
         bid = price - 0.25 if bid is None else bid
         ask = price + 0.25 if ask is None else ask
-        self.db.execute("""INSERT INTO stock_prints (symbol, ts_ms, price, size, bid, ask, exch, side, seen, replay, rx_ms)
-                           VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, 0, ?)""",
-                        (symbol, ts, price, size, bid, ask, exch, side, seen, ts))
+        self.db.execute("""INSERT INTO stock_prints (symbol, ts_ms, price, size, bid, ask, exch, side, seen, replay, rx_ms, cond)
+                           VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, 0, ?, ?)""",
+                        (symbol, ts, price, size, bid, ask, exch, side, seen, ts, cond))
+        self.db.commit()
+
+    def option(self, contract, ts, price, size, side, expiration, right, strike):
+        self.db.execute("""INSERT INTO prints (symbol, ts_ms, price, size, bid, ask, expiration, right, strike, exch,
+                                               side, seen, replay, rx_ms)
+                           VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, 'N', ?, 1, 0, ?)""",
+                        (contract, ts, price, size, price - 0.05, price, expiration, right, strike, side, ts))
         self.db.commit()
 
     def close(self):
@@ -300,6 +307,122 @@ class StockTests(unittest.TestCase):
         self.assertEqual(out[2_260_759]["side"], 0)
         self.assertNotIn("outcome", out[2_260_759])
         self.assertNotIn("auction", out[5_000])
+
+    # -- sale conditions (core/saleconds.py) --------------------------------
+
+    def test_a_sweep_far_through_the_quote_is_a_trade_now(self):
+        # SPY 2026-12-21 09:40:33: every exchange sold ~50c under a quote
+        # stamped before the drop, marked F.
+        t = et("11:00:00")
+        self.t.add("SPY", t, 749.48, 500, "bid", 750.00, 750.01, "Q", cond="@F  ")
+        self.t.add("SPY", t + 1, 749.48, 500, "bid", 750.00, 750.01, "NASDAQ", cond="F")
+        self.t.add("SPY", t + 2, 749.48, 500, "bid", 750.00, 750.01, "Q")              # no conditions: late
+        out = {o["tsMs"]: o for o in self.read(min_size=1)["orders"]}
+        self.assertEqual(out[t]["side"], -1)
+        self.assertEqual(out[t + 1]["side"], -1)
+        self.assertTrue(out[t + 2]["off"])
+
+    def test_an_off_exchange_sweep_block_has_its_side_and_is_a_block(self):
+        # SPY 2026-12-21 11:24:35: 475,889 shares 11c under the bid, FINRA, F.
+        t = et("11:24:35", 658)
+        self.t.add("SPY", t, 730.47, 475_889, "bid", 730.58, 730.62, "FINRA", cond="F")
+        o = self.read(min_size=1)["orders"][0]
+        self.assertEqual((o["side"], o.get("tag")), (-1, "block"))
+        self.assertNotIn("off", o)
+
+    def test_a_block_is_one_print_not_many(self):
+        t = et("11:00:00")
+        for i in range(30):
+            self.t.add("SPY", t, 750.00 + i / 100, 1_000, "ask", 749.99, 750.00, "P")
+        o = self.read(min_size=1)["orders"][0]
+        self.assertEqual(o["size"], 30_000)
+        self.assertNotIn("tag", o)
+
+    def test_conditions_that_say_not_now_have_no_side_however_near(self):
+        t = et("11:00:00")
+        for i, cond in enumerate(("@7 V", "4 W", "@4  ", "Z", "UB")):
+            self.t.add("SPY", t + i * 1000, 750.00, 20_000 + i, "ask", 749.99, 750.00, "Q", cond=cond)
+        r = self.read(min_size=1, range_size=1.0)
+        tags = {o["size"]: (o["side"], o.get("off"), o.get("tag")) for o in r["orders"]}
+        self.assertEqual(tags, {20_000: (0, True, "hedge"), 20_001: (0, True, "avg"), 20_002: (0, True, "priced"),
+                                20_003: (0, True, "late"), 20_004: (0, True, "avg")})
+        self.assertEqual(r["off"], 100_010)
+        self.assertEqual(r["bars"], [])                         # nothing to draw a bar from
+
+    def test_two_kinds_in_one_millisecond_stay_two_orders(self):
+        t = et("11:00:00")
+        self.t.add("SPY", t, 750.00, 5_000, "ask", 749.99, 750.00, "Q", cond="@7 V")
+        self.t.add("SPY", t, 750.01, 3_000, "ask", 749.99, 750.00, "Q", cond="@4 W")
+        tags = sorted(o["tag"] for o in self.read(min_size=1)["orders"])
+        self.assertEqual(tags, ["avg", "hedge"])
+
+    def test_a_hedge_is_matched_to_its_options_trade(self):
+        # SPY 2026-12-21 10:08:07: 86,000 shares with 2,000 Sep 2027 780
+        # calls in the same second, 0.43 shares per contract share.
+        t = et("10:08:07", 400)
+        self.t.add("SPY", t, 729.39, 86_000, "ask", 728.97, 728.98, "Q", cond="@7 V")
+        self.t.add("SPY", t + 10_000, 729.00, 100, "ask", 728.99, 729.00, "Q")
+        opts = Tape(self.folder, "tastytrade", futures=False)
+        try:
+            opts.option("SPY270917C00780000", t + 200, 28.62, 2_000, "ask", "2027-09-17", "C", 780.0)
+            opts.option("SPY270917C00780000", t + 900, 28.62, 10, "ask", "2027-09-17", "C", 780.0)
+            opts.option("SPY261116C00735000", t - 500, 0.13, 445, "ask", DAY, "C", 735.0)    # 1.93 per share
+            opts.option("SPY261116P00700000", t + 8_000, 1.10, 3_000, "ask", DAY, "P", 700.0)  # too long after
+            opts.option("SPYX61116C00735000", t, 1.0, 2_000, "ask", DAY, "C", 735.0)        # another root
+        finally:
+            opts.close()
+        o = [o for o in self.read(min_size=1)["orders"] if o["size"] == 86_000][0]
+        self.assertEqual(o["tag"], "hedge")
+        self.assertEqual(o["leg"], {"tsMs": t + 200, "contract": "SPY270917C00780000", "expiration": "2027-09-17",
+                                    "right": "C", "strike": 780.0, "price": 28.62, "size": 2_000, "side": 1,
+                                    "ratio": 0.43})
+
+    def test_a_hedge_ratio_far_from_the_options_delta_is_not_its_hedge(self):
+        # NVDA 2026-12-21 10:40:12: 27,000 shares beside 3,000 puts 2.75
+        # in the money (delta ~0.45): 0.09 a contract share, another trade.
+        t = et("10:40:12", 500)
+        self.t.add("SPY", t, 142.75, 27_000, "ask", 142.74, 142.75, "CHX", cond="7")
+        self.t.add("SPY", t + 10_000, 142.70, 100, "ask", 142.69, 142.70, "Q")
+        opts = Tape(self.folder, "tastytrade", futures=False)
+        try:
+            opts.option("SPY270219P00140000", t - 500, 9.16, 3_000, "ask", "2027-02-19", "P", 140.0)
+        finally:
+            opts.close()
+        o = [o for o in self.read(min_size=1)["orders"] if o["size"] == 27_000][0]
+        self.assertIsNone(o["leg"])
+
+    def test_option_delta(self):
+        t = et("10:08:07")
+        self.assertAlmostEqual(prints.option_delta(729.39, 780.0, "2027-09-17", "C", 28.62, t), 0.43, delta=0.08)
+        self.assertEqual(prints.option_delta(732.4, 710.0, "2026-11-18", "C", 22.0, t), 1.0)   # under intrinsic
+        self.assertIsNone(prints.option_delta(700.0, 700.0, "2026-11-13", "C", 1.0, t))       # expired
+
+    def test_an_opening_cross_by_its_conditions_is_the_auction(self):
+        # NVDA 2026-12-21: the official open shared its millisecond.
+        t = et("09:30:00", 12)
+        self.t.add("SPY", t, 144.97, 3_187_967, "ask", 144.90, 144.95, "NASDAQ", cond="O X")
+        self.t.add("SPY", t, 144.97, 300, "ask", 144.90, 144.95, "NASDAQ")
+        out = {o["size"]: o for o in self.read(min_size=1)["orders"]}
+        o = [o for o in out.values() if o.get("auction")][0]
+        self.assertEqual(o["side"], 0)
+        self.assertGreaterEqual(o["size"], 3_187_967)
+        self.assertNotIn("tag", o)
+
+    def test_a_hedge_with_no_options_trade_says_so(self):
+        t = et("11:07:32")
+        self.t.add("SPY", t, 751.00, 120_000, "ask", 750.00, 750.01, "CHX", cond="7")
+        self.t.add("SPY", t + 10_000, 750.00, 100, "ask", 749.99, 750.00, "Q")
+        o = [o for o in self.read(min_size=1)["orders"] if o["size"] == 120_000][0]
+        self.assertEqual(o["tag"], "hedge")
+        self.assertIsNone(o["leg"])
+
+    def test_a_tape_from_before_conditions_reads(self):
+        self.t.db.execute("ALTER TABLE stock_prints DROP COLUMN cond")
+        self.t.db.execute("""INSERT INTO stock_prints (symbol, ts_ms, price, size, bid, ask, exch, side, seen, replay, rx_ms)
+                             VALUES ('SPY', ?, 750.0, 100, 749.99, 750.0, 'Q', 'ask', 1, 0, ?)""",
+                          (et("11:00:00"), et("11:00:00")))
+        self.t.db.commit()
+        self.assertEqual(self.read(min_size=1)["orders"][0]["side"], 1)
 
     def test_nice_floor(self):
         self.assertEqual([prints.nice_floor(n) for n in (0, 1, 3, 24, 60, 260, 4999, 7600)],

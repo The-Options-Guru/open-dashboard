@@ -375,11 +375,25 @@
     });
   }
 
-  /** A large order's label: what it was, never a direction it hadn't. */
+  /** A large order's label: what it was, never a direction it hadn't. One
+   *  that isn't a trade at that moment says what its sale conditions call
+   *  it (server/prints.py `tag`): hedge, avg, priced or late; late when it
+   *  has none, only its distance from the quote. */
+  var NOT_NOW = { hedge: 1, avg: 1, priced: 1, late: 1 };
   function orderKind(o) {
     if (o.auction) return "auction";
-    if (o.off) return "late";
+    if (o.off) return NOT_NOW[o.tag] ? o.tag : "late";
     return o.side > 0 ? "bought" : o.side < 0 ? "sold" : "mid";
+  }
+
+  /** An option's name from its contract symbol (ROOT YYMMDD C|P strike x
+   *  1000, 8 digits): "SPY 780C Sep 17 '27". */
+  var MONTHS = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
+  function contractName(contract, expiration, right, strike) {
+    var root = String(contract || "").slice(0, -15) || String(contract || "");
+    var d = String(expiration || "").split("-");
+    var when = d.length === 3 ? MONTHS[parseInt(d[1], 10) - 1] + " " + parseInt(d[2], 10) + " '" + d[0].slice(2) : "";
+    return root + " " + (+strike) + (right || "") + (when ? " " + when : "");
   }
 
   /** The size choices around the auto one: half, it, double, five times. */
@@ -401,7 +415,8 @@
   OD.orderflow = {
     columnIndex: columnIndex, median: median, tickOf: tickOf, buildBars: buildBars, roundNice: roundNice,
     autoShift: autoShift, biasOf: biasOf, findSigns: findSigns, footprint: footprint, volumeAverage: volumeAverage, decimalsOf: decimalsOf,
-    rangeChoices: rangeChoices, fromRangeBars: fromRangeBars, orderKind: orderKind, sizeChoices: sizeChoices,
+    rangeChoices: rangeChoices, fromRangeBars: fromRangeBars, orderKind: orderKind, contractName: contractName,
+    sizeChoices: sizeChoices,
     RANGE_TICKS: RANGE_TICKS,
     SHIFT_SHARE: SHIFT_SHARE, LOOK: LOOK,
   };

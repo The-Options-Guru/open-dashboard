@@ -111,8 +111,11 @@ T0 = 1790172000000  # 2026-09-23 13:20:00 UTC, a whole minute
 MIN = 60_000
 
 
-def share(ts, last, size, bid=771.3, ask=771.4, exch="Q", symbol="SPY"):
-    return stock_row(event("stock", symbol, ts, last, size, bid, ask, exch), ts)
+def share(ts, last, size, bid=771.3, ask=771.4, exch="Q", symbol="SPY", cond=None):
+    ev = event("stock", symbol, ts, last, size, bid, ask, exch)
+    if cond:
+        ev["cond"] = cond
+    return stock_row(ev, ts)
 
 
 class StockUpload(unittest.TestCase):
@@ -181,6 +184,20 @@ class StockUpload(unittest.TestCase):
         levels, prints = pusher.stock_levels(self.db, "SPY", T0, T0 + MIN)[T0]
         self.assertEqual([lv[0] for lv in levels], [771.4, 771.62])
         self.assertEqual(prints, 4)
+
+    def test_sale_conditions_come_first(self):
+        # core/saleconds.py: a hedge or an average-price booking near the
+        # quote is at no level; a sweep far through it is at its own.
+        self.add(share(T0 + 1, 771.4, 100),                                   # ask
+                 share(T0 + 2, 771.4, 86_000, cond="@7 V"),                   # hedge, at the ask
+                 share(T0 + 3, 771.35, 7_900, exch="FINRA", cond="4 W"),      # average price, inside
+                 share(T0 + 4, 770.80, 500, exch="NASDAQ", cond="F"),         # a sweep, 50c under
+                 share(T0 + 5, 770.80, 300, cond="@F  "))                     # tastytrade's spelling
+        levels, prints = pusher.stock_levels(self.db, "SPY", T0, T0 + MIN)[T0]
+        self.assertEqual([lv[0] for lv in levels], [770.8, 771.4])
+        self.assertEqual(levels[1][1], 100)                                  # the hedge isn't buying
+        self.assertEqual(levels[0][5], 800)                                  # under the bid: sold
+        self.assertEqual(prints, 5)
 
     def test_an_auction_print_far_from_the_pre_open_quote_is_kept(self):
         # NVDA 2026-12-18: the opening cross, 46c over the pre-open quote.

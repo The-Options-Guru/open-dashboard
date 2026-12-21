@@ -282,6 +282,12 @@ test("orders are labelled by what they were, sizes offered around the auto one",
   assert.equal(of.orderKind({ side: 0 }), "mid");
   assert.equal(of.orderKind({ side: 0, off: true }), "late");
   assert.equal(of.orderKind({ side: 0, auction: true }), "auction");
+  assert.equal(of.orderKind({ side: 0, off: true, tag: "hedge" }), "hedge");
+  assert.equal(of.orderKind({ side: 0, off: true, tag: "avg" }), "avg");
+  assert.equal(of.orderKind({ side: 0, off: true, tag: "nonsense" }), "late");
+  assert.equal(of.orderKind({ side: -1, tag: "block" }), "sold");     // a block keeps its side
+  assert.equal(of.contractName("SPY270917C00780000", "2027-09-17", "C", 780), "SPY 780C Sep 17 '27");
+  assert.equal(of.contractName("QQQ270115C00700500", "2027-01-15", "C", 700.5), "QQQ 700.5C Jan 15 '27");
   eq(of.sizeChoices(100), [50, 100, 200, 500]);
   eq(of.sizeChoices(1), [1, 2, 5]);
   eq(of.sizeChoices(null), []);

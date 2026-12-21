@@ -354,7 +354,15 @@ The biggest orders of the day in the symbol itself, newest first.
 
 - **One order** is every trade on one side in the same millisecond. The exchange splits a big order into many small fills as it eats through the resting orders, and they all carry the same time, so they are put back together here. On /ES a 100-lot order usually arrives as a dozen or more prints.
 - **Size:** Auto shows about the day's 200 largest orders (100 lots on /ES). Pick a smaller or larger minimum; the choice is kept for that symbol.
-- **BOUGHT / SOLD:** which side paid up. **MID:** traded between the bid and the ask, side unknown. **AUCTION:** a stock's opening or closing auction, a single price for everyone, with no buyer or seller paying up. **LATE REPORT:** a trade done away from the exchanges and reported late, at a price from before, so it has no side.
+- **BOUGHT / SOLD:** which side paid up. **MID:** traded between the bid and the ask, side unknown. **AUCTION:** a stock's opening or closing auction, a single price for everyone, with no buyer or seller paying up.
+- **BLOCK BOUGHT / BLOCK SOLD:** a stock trade of 10,000+ shares in one print. Usually negotiated with a broker's block desk and done whole, off the exchanges, at a price agreed at that moment, often a few cents through the quote as the price of moving that much at once. It counts as buying or selling like any other trade.
+
+**Trades that aren't buying or selling at that moment.** Every stock trade is reported with sale conditions that say what kind of trade it is. IBKR and tastytrade send them; Tradier doesn't. These have no side and are left out of the footprint and delta, however near the quote they printed:
+
+- **HEDGE:** the stock part of a package traded as one, most often the delta hedge on an options trade: a fund buys calls and sells the shares that offset them, in one deal with a market maker. The stock price is whatever makes the package work, so it can print well outside the quote. The row shows the options trade found in the same seconds and how many shares were traded per contract. That number is roughly the option's delta, which is how the two are matched (SPY on Dec 21, 2026: 86,000 shares with 2,000 September 2027 780 calls, 43 per contract). The options trade is the one to read. "No options trade found" means it wasn't on this computer's options tape: an expiration not recorded, or a different kind of package.
+- **AVG PRICE:** a broker filled a client's order over minutes or hours and books it to them at the average price. Each fill already printed on its own, so this one is bookkeeping.
+- **PRICED OFF:** priced from something else: a closing price, a benchmark, or the market at an earlier time.
+- **LATE REPORT:** reported after the fact, or (on a feed without sale conditions) printed far from its own quote, which is how a late report looks. A large print far outside the quote is almost always one of these four, not someone paying up.
 
 **What happened next**, judged one minute after the order:
 
