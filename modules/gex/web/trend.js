@@ -78,25 +78,10 @@
   // the latest recorded day and says so. Changing symbol, root or expiration
   // in the main selectors is a request to see that, and releases the pick.
 
-  // A past session is drawn over the cash session only, 09:30-16:00 ET
-  // (operator's call, 2026-09-26): its readings run on past the bell (the
-  // session bucket is open-to-open, and SPX is quoted overnight), which left
-  // a stretch of empty chart after the close. The live session is untouched.
-  // A future's session is drawn whole: it trades through the night.
-  var etMinuteFmt = new Intl.DateTimeFormat("en-US", {
-    timeZone: "America/New_York", hour: "2-digit", minute: "2-digit", hour12: false,
-  });
-  function inCashSession(ms) {
-    if (isFuture()) return true;
-    var parts = etMinuteFmt.formatToParts(new Date(ms));
-    var h = 0, m = 0;
-    parts.forEach(function (p) {
-      if (p.type === "hour") h = parseInt(p.value, 10) % 24;
-      if (p.type === "minute") m = parseInt(p.value, 10);
-    });
-    var mins = h * 60 + m;
-    return mins >= 9 * 60 + 30 && mins <= 16 * 60;
-  }
+  // Which readings are drawn, today and past days alike: regular hours,
+  // 09:30-16:00 ET (the 16:00 reading included), unless the app's Extended
+  // hours switch is on (js/hours.js). Futures too.
+  function inHours(ms) { return OpenDashboard.hours.shows(ms, true); }
 
   function isWeekendET() {
     var wd = new Intl.DateTimeFormat("en-US", { timeZone: "America/New_York", weekday: "short" }).format(new Date());
@@ -196,7 +181,7 @@
       .then(function (data) {
         if (!stillShown() || !pastGexHistory || pastGexHistory.session !== shown) return;
         pastGexHistory.points = (data && Array.isArray(data.points) ? data.points : [])
-          .filter(function (p) { return typeof p.tsMs === "number" && inCashSession(p.tsMs); });
+          .filter(function (p) { return typeof p.tsMs === "number"; });
         renderGexHistoryChart();
       });
   }
@@ -208,6 +193,7 @@
       document.dispatchEvent(new CustomEvent("gex:session-pick", { detail: { session: trendPick, from: "trend" } }));
     });
   }
+  document.addEventListener("od:hours", function () { renderGexHistoryChart(); });
   document.addEventListener("gex:session-pick", function (ev) {
     var d = ev && ev.detail;
     if (!d || d.from === "trend" || typeof d.session !== "string") return;
@@ -304,7 +290,8 @@
 
     var past = trendShownSession();
     var source = past ? pastGexHistory : latestGexHistory;
-    var points = source && Array.isArray(source.points) ? source.points : [];
+    var recorded = source && Array.isArray(source.points) ? source.points : [];
+    var points = recorded.filter(function (p) { return typeof p.tsMs !== "number" || inHours(p.tsMs); });
     if (gexHistoryHint) {
       gexHistoryHint.textContent = past
         ? sessionLabel(past) + " 0DTE" + (trendAuto ? " \u00b7 latest recorded session" : "") + " \u00b7 lower pane: net GEX"
@@ -313,7 +300,10 @@
     if (points.length === 0) {
       if (gexHistoryPlaceholder) {
         gexHistoryPlaceholder.style.display = "";
-        gexHistoryPlaceholder.textContent = !past
+        gexHistoryPlaceholder.textContent = recorded.length
+          ? "Nothing recorded in regular hours (9:30 am to 4 pm ET)" + (past ? "" : " yet") +
+            ". Turn on Extended hours at the top to see the readings outside them."
+          : !past
           ? "No history yet for this session \u2014 check back after a few refreshes."
           : source && source.points === null ? "Loading " + sessionLabel(past) + "\u2026"
           : "No readings were recorded for " + sessionLabel(past) + ".";

@@ -266,7 +266,18 @@
 
   // ---- fetching ------------------------------------------------------------
 
+  // Regular hours only unless the app's Extended hours switch is on (js/hours.js):
+  // the window clipped to 09:30-16:00 ET on the day shown.
+  function inHours(range) {
+    if (OpenDashboard.hours.extended()) return range;
+    var future = isFutureSym(combo);
+    var open = etToMs(combo.day, "09:30", future), close = etToMs(combo.day, "16:00", future);
+    var from = Math.max(range.from || 0, open), to = range.to ? Math.min(range.to, close) : close;
+    return { from: from, to: Math.max(to, from + 1) };
+  }
+
   function query(range) {
+    range = inHours(range);
     return "/api/m/flow/by-expiration?symbol=" + encodeURIComponent(combo.symbol) +
       "&root=" + encodeURIComponent(combo.root) + "&expiration=ALL&day=" + encodeURIComponent(combo.day) +
       (combo.source ? "&source=" + encodeURIComponent(combo.source) : "") +
@@ -610,6 +621,7 @@
 
   // ---- following the aggressor-flow chart -------------------------------------
 
+  document.addEventListener("od:hours", function () { if (combo) { dayLastMs = null; load(); } });
   document.addEventListener("gex:flow-combo", function (ev) {
     var d = ev && ev.detail;
     if (!d) return;

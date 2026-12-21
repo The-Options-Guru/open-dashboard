@@ -26,14 +26,9 @@
     var s = ODChart.settings.current;
     return editable && s ? s.timeframe : "5m";
   }
-  function extended() {
-    var s = ODChart.settings.current;
-    return !!(editable && s && s.extended);
-  }
-  function overnight() {
-    var s = ODChart.settings.current;
-    return !!(extended() && s.overnight);
-  }
+  // The app's Extended hours switch (js/hours.js), as on the Chart tab.
+  function extended() { return OpenDashboard.hours.extended(); }
+  function overnight() { return extended(); }
 
   function loadPriceHistory(symbol) {
     if (!ODChart.settings.current) return;   // settings.load() below calls back
@@ -119,6 +114,10 @@
   function tfKey() { return timeframe() + "|" + extended() + "|" + overnight(); }
   document.addEventListener("chart:settings", function () {
     if (tfKey() === lastTf) return;
+    lastTf = tfKey();
+    if (S.params.symbol) loadPriceHistory(S.params.symbol);
+  });
+  document.addEventListener("od:hours", function () {
     lastTf = tfKey();
     if (S.params.symbol) loadPriceHistory(S.params.symbol);
   });

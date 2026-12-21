@@ -100,12 +100,15 @@ class BarService:
         base.py Bars.bars), a stock's 04:00-20:00; `overnight` with it keeps a
         stock's 20:00-04:00 too (core/sessions.py in_overnight), which the
         connections send with extended and this trims off unless asked. A
-        future's chart is whole either way; a daily-or-longer chart is the
-        same either way."""
+        future's intraday chart is its whole session with `extended`, else
+        09:30-16:00 ET like a stock's (the app's Extended hours switch); a
+        daily-or-longer chart is the same either way."""
         extended = extended and tf.intraday
         overnight = overnight and extended and not is_future(symbol)
 
         def answer(raw, source, base, cached):
+            if tf.intraday and not extended and is_future(symbol):
+                raw = [b for b in raw if "09:30" <= b["t"][11:16] < "16:00"]
             if extended and not overnight and not is_future(symbol):
                 raw = [b for b in raw if not in_overnight(datetime.fromisoformat(b["t"][:19]).replace(tzinfo=ET))]
             return {"bars": tfs.aggregate(raw, tf, base), "source": source, "base": base,

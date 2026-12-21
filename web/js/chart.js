@@ -565,40 +565,17 @@
     add.placeholder = "+ 3m, 2h, 2D";
     add.maxLength = 6;
     add.title = "Add a timeframe: a number and m (minutes), h (hours), D (days), W (weeks) or M (months)";
-    var ext = el("button", "odc-tf odc-ext", "Ext hours");
-    ext.type = "button";
-    ext.title = "Show pre-market and after-hours bars (shaded) on intraday timeframes";
-    ext.addEventListener("click", function () {
-      note.textContent = "";
-      settings.update({ extended: !settings.current.extended }).catch(function (e) { note.textContent = e.message; });
-    });
-    // A stock's overnight session (20:00-04:00 ET, from 2026-12-06), on top
-    // of extended hours: turning it on turns those on too.
-    var night = el("button", "odc-tf odc-ext", "Overnight");
-    night.type = "button";
-    night.title = "Also show stocks' overnight bars, 20:00-04:00 ET (shaded), on intraday timeframes";
-    night.addEventListener("click", function () {
-      note.textContent = "";
-      var on = !(settings.current.extended && settings.current.overnight);
-      settings.update(on ? { extended: true, overnight: true } : { overnight: false })
-        .catch(function (e) { note.textContent = e.message; });
-    });
+    // Extended hours are the app's switch in the selection bar (js/hours.js),
+    // not a chart setting: no buttons here.
     var note = el("span", "odc-note");
     container.appendChild(group);
     container.appendChild(add);
-    container.appendChild(ext);
-    container.appendChild(night);
     container.appendChild(note);
 
     function draw() {
       var s = settings.current;
       if (!s) return;
       group.innerHTML = "";
-      ext.classList.toggle("active", !!s.extended);
-      ext.setAttribute("aria-pressed", s.extended ? "true" : "false");
-      var nightOn = !!(s.extended && s.overnight);
-      night.classList.toggle("active", nightOn);
-      night.setAttribute("aria-pressed", nightOn ? "true" : "false");
       var all = PRESETS.concat((s.timeframes || []).filter(function (t) { return PRESETS.indexOf(t) < 0; }));
       all.forEach(function (tf) {
         var b = el("button", "odc-tf" + (tf === s.timeframe ? " active" : ""), tf);

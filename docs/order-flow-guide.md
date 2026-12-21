@@ -25,7 +25,7 @@ From the feed checks of 2026-11-17 (08:00 and 09:35 ET):
 
 ## Step 2: Settings to choose once and leave alone
 
-- **Hours: Regular hours** for stocks. For /ES, regular hours too, unless you trade overnight. Cumulative delta starts at zero from the first bar shown, so the overnight session changes how the day looks.
+- **Extended hours off** (the box at the top of the app) for stocks. For /ES, off too, unless you trade overnight. Cumulative delta starts at zero from the first bar shown, so the overnight session changes how the day looks.
 - **Bias shift:** leave it on auto (about 10,000 contracts on /ES). If the bias strip flips many times a day, raise it. If it never flips, lower it.
 - **Large prints size:** Auto, which gives about 200 orders a day (100 lots on /ES). Raise it to 200 on /ES if the list is too busy.
 - **Footprint:** range bars at the auto size for live trading, and **Whole day at 1 hour** for the review after the close. On /ES, use a larger range (for example 6.00) on fast days.

@@ -24,8 +24,10 @@
   function tabShown() { return !panel || !panel.hidden; }
   function onScreen() { return tabShown() && document.visibilityState === "visible"; }
   function timeframe() { return (ODChart.settings.current || {}).timeframe || "5m"; }
-  function extended() { return !!(ODChart.settings.current || {}).extended; }
-  function overnight() { var s = ODChart.settings.current || {}; return !!(s.extended && s.overnight); }
+  // The app's Extended hours switch (js/hours.js): on, pre-market, after hours
+  // and a stock's overnight session; off, 09:30-16:00 ET (futures too).
+  function extended() { return OpenDashboard.hours.extended(); }
+  function overnight() { return extended(); }
 
   function etClock() {
     return new Date().toLocaleTimeString("en-US", { timeZone: "America/New_York", hour12: false }) + " ET";
@@ -78,6 +80,10 @@
   function tfKey() { return timeframe() + "|" + extended() + "|" + overnight(); }
   document.addEventListener("chart:settings", function () {
     if (tfKey() === lastTf) return;
+    lastTf = tfKey();
+    if (tabShown()) load();
+  });
+  document.addEventListener("od:hours", function () {
     lastTf = tfKey();
     if (tabShown()) load();
   });

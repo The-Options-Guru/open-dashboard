@@ -456,10 +456,8 @@
     return c && c.day === todayFor(c);
   }
 
-  // A past session is drawn over the cash session only, 09:30-16:00 ET
-  // (operator's call, 2026-09-26): its readings run on past the bell (the
-  // session bucket is open-to-open, and SPX is quoted overnight), which left
-  // a stretch of empty chart after the close. The live session is untouched.
+  // Regular hours, 09:30-16:00 ET: whether the market is open now (cashOpenNow).
+  // Which minutes are drawn is the app's Extended hours switch (js/hours.js).
   var etMinuteFmt = new Intl.DateTimeFormat("en-US", {
     timeZone: "America/New_York", hour: "2-digit", minute: "2-digit", hour12: false,
   });
@@ -522,10 +520,11 @@
       if (full) {
         minutes = new Map(); pkgMinutes = new Map(); partialMinutes = new Set(); tapeSpot = new Map();
         premMinutes = new Map(); pkgPremMinutes = new Map();
+        outsideHours = 0;
       }
-      var past = !isToday(c);
       ((flow && flow.minutes) || []).forEach(function (m) {
-        if (past && !isFutureSym(c) && !inCashSession(m.minuteMs)) return;
+        // Regular hours only unless the Extended hours switch is on (js/hours.js).
+        if (!OpenDashboard.hours.shows(m.minuteMs)) { outsideHours++; return; }
         minutes.set(m.minuteMs, m.strikes);
         // Same last-version-wins rule as spot: a re-read minute without
         // pkgStrikes has lost its separation.
@@ -805,6 +804,8 @@
     applyCombo();
   }
   document.addEventListener("od:selection", function (ev) { onSelection(ev && ev.detail); });
+  // Extended hours switched: read the day again with the other filter.
+  document.addEventListener("od:hours", function () { if (combo) load(true); });
 
   if (sourceSelect) sourceSelect.addEventListener("change", function () {
     source = sourceSelect.value;
@@ -968,6 +969,8 @@
     }
   }
 
+  var outsideHours = 0;   // minutes read but left out by the Extended hours switch
+
   function render() {
     hideTooltip();
     if (!combo) return;
@@ -981,6 +984,11 @@
     }
     if (!columns || !minutes.size) {
       if (hint) hint.textContent = "";
+      if (outsideHours) {
+        showEmpty("Nothing recorded in regular hours (9:30 am to 4 pm ET)" + (isToday(combo) ? " yet" : "") +
+          ". Turn on Extended hours at the top to see what was recorded outside them.");
+        return;
+      }
       showEmpty(isToday(combo)
         ? "No tape recorded yet for today. Recording starts at 09:20 ET; this fills in a minute behind the market."
         : "No tape was recorded for " + sessionLabel(combo.day) + expirationNote(combo) + ".");

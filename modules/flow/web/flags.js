@@ -376,6 +376,7 @@
     schedule();
   }
 
+  document.addEventListener("od:hours", function () { render(); });
   document.addEventListener("gex:flow-combo", function (ev) {
     var d = ev && ev.detail;
     if (!d) return;
@@ -429,11 +430,16 @@
       return;
     }
     var min = minPremium();
-    var shown = groupPackages(flags.filter(function (f) { return weightOf(f) >= min; }));
+    // Regular hours only unless the app's Extended hours switch is on (js/hours.js).
+    var inHours = flags.filter(function (f) { return OpenDashboard.hours.shows(f.tsMs); });
+    var shown = groupPackages(inHours.filter(function (f) { return weightOf(f) >= min; }));
     if (countEl) countEl.textContent = shown.length ? fmtInt(shown.length) + (isToday(combo) ? " today" : " · " + sessionLabel(combo.day)) : "";
     if (!shown.length) {
       list.innerHTML = "";
-      showStatus(flags.length
+      showStatus(flags.length && !inHours.length
+        ? "No large orders in regular hours (9:30 am to 4 pm ET)" + (isToday(combo) ? " yet" : "") +
+          ". Turn on Extended hours at the top to see the ones outside them."
+        : flags.length
         ? "Nothing at " + fmtPremium(min) + " or more yet — lower the threshold to see smaller orders."
         : isToday(combo)
           ? "No large orders yet today. Recording starts at 09:20 ET; orders appear about a minute after they print."

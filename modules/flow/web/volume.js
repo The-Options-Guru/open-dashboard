@@ -151,18 +151,10 @@
     return wd === "Sat" || wd === "Sun";
   }
 
-  // A past session is drawn over the cash session only, 09:30-16:00 ET: its
-  // readings run on past the bell (SPX is quoted overnight). A future's
-  // session is drawn whole.
-  var etMinuteFmt = new Intl.DateTimeFormat("en-US", {
-    timeZone: "America/New_York", hour: "2-digit", minute: "2-digit", hour12: false,
-  });
-  function inCashSession(ms) {
-    if (isFuture()) return true;
-    var parts = etMinuteFmt.formatToParts(new Date(ms));
-    var mins = (parseInt(etPart(parts, "hour"), 10) % 24) * 60 + parseInt(etPart(parts, "minute"), 10);
-    return mins >= 9 * 60 + 30 && mins <= 16 * 60;
-  }
+  // Which readings are drawn, today and past days alike: regular hours,
+  // 09:30-16:00 ET (the 16:00 reading included), unless the app's Extended
+  // hours switch is on (js/hours.js). Futures too.
+  function inHours(ms) { return OpenDashboard.hours.shows(ms, true); }
 
   // Its tab and its sub-tab (Option volume) both on screen.
   function onScreen() {
@@ -384,7 +376,7 @@
       .catch(function () { return null; })
       .then(function (data) {
         if (past !== mine) return;
-        mine.frames = parseReadings(data).filter(function (f) { return inCashSession(f.tMs); });
+        mine.frames = parseReadings(data);
         renderFlow();
       });
     fetch("/api/m/gex/gex-history?" + q, { cache: "no-store" })
@@ -393,7 +385,7 @@
       .then(function (data) {
         if (past !== mine) return;
         mine.points = (data && Array.isArray(data.points) ? data.points : [])
-          .filter(function (p) { return typeof p.tsMs === "number" && inCashSession(p.tsMs); });
+          .filter(function (p) { return typeof p.tsMs === "number"; });
         renderFlow();   // its spot line and close band come from this
       });
   }
@@ -1138,12 +1130,14 @@
     if (shown) {
       frames = past && past.session === shown && past.frames ? past.frames : [];
       points = past && past.session === shown ? past.points : null;
-      view = pastView(frames, points);
     } else {
       frames = liveFrames;
       points = liveSpot && liveSpot.points;
-      view = latest;
     }
+    var allFrames = frames.length;
+    frames = frames.filter(function (f) { return inHours(f.tMs); });
+    if (points) points = points.filter(function (p) { return typeof p.tsMs !== "number" || inHours(p.tsMs); });
+    view = shown ? pastView(frames, points) : latest;
     var rows = view ? rowOrder(view, filteredStrikes(view)) : [];
     var raw = intervalsOf(frames);
     // An interval where no displayed strike printed (the overnight lull) is
@@ -1162,7 +1156,10 @@
     var hasData = intervals.length > 0 && rows.length > 0;
     flowPlaceholder.style.display = hasData ? "none" : "";
     if (!hasData) {
-      flowPlaceholder.textContent = shown
+      flowPlaceholder.textContent = allFrames > 1 && frames.length < 2
+        ? "Nothing recorded in regular hours (9:30 am to 4 pm ET)" + (shown ? "" : " yet") +
+          ". Turn on Extended hours at the top to see the readings outside them."
+        : shown
         ? (past && past.session === shown && past.frames === null ? "Loading " + sessionLabel(shown) + "…"
           : "No volume readings were recorded for " + sessionLabel(shown) + ".")
         : !frames.length ? "No readings yet this session — check back after the next refresh."
@@ -1326,6 +1323,7 @@
     else syncSessions(params);   // keeps the shared picker's state current
   }
 
+  document.addEventListener("od:hours", function () { renderFlow(); });
   document.addEventListener("od:selection", function (ev) {
     selection = ev.detail;
     applySelection(!!(ev.detail && ev.detail.refresh));

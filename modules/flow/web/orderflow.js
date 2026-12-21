@@ -62,7 +62,9 @@
   var hint = document.getElementById("ofHint");
   var title = document.getElementById("ofTitle");
   var bucketSelect = document.getElementById("ofBucket");
-  var hoursSelect = document.getElementById("ofHours");
+  // Regular hours or all recorded: the app's Extended hours switch (js/hours.js),
+  // read where this tab once had its own Hours menu.
+  var hoursSelect = { get value() { return OpenDashboard.hours.extended() ? "all" : "rth"; } };
   var shiftInput = document.getElementById("ofShift");
   var sourceField = document.getElementById("ofSourceField");
   var sourceSelect = document.getElementById("ofSource");
@@ -391,9 +393,6 @@
     prSeq++;
     if (newSymbol) {
       tick = null;
-      // Regular hours suit a stock; a future's session is the whole day.
-      if (hoursSelect) hoursSelect.value = stored("ofHours:" + (isFuture(next.symbol) ? "future" : "stock")) ||
-        (isFuture(next.symbol) ? "all" : "rth");
       if (shiftInput) shiftInput.value = stored("ofShift:" + next.symbol);
       pickedSource = stored("ofSource:" + next.symbol) || "";
       lpMin.textContent = "";
@@ -562,7 +561,7 @@
         "future (/ES) or a stock (SPY) the Recorder records. A future's prints come through tastytrade, a stock's through Tradier.";
     }
     if (!minutes.size) return "No prints of " + target.symbol + " were recorded on " + day + ".";
-    if (!list.length) return "Nothing was recorded in regular hours on " + day + ". Set Hours to All recorded to see the rest.";
+    if (!list.length) return "Nothing was recorded in regular hours on " + day + ". Turn on Extended hours at the top to see the rest.";
     return "Nothing traded in the time recorded on " + day + ".";
   }
 
@@ -1660,8 +1659,7 @@
     store("lpMin:" + target.symbol, lpMin.value);
     loadPrints(true);
   });
-  hoursSelect.addEventListener("change", function () {
-    if (target) store("ofHours:" + (isFuture(target.symbol) ? "future" : "stock"), hoursSelect.value);
+  document.addEventListener("od:hours", function () {
     fpEndMs = null;
     // Today may have traded in the new hours, or not in them: decide again.
     if (target && isToday()) backToToday();

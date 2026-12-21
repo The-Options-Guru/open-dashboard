@@ -199,6 +199,21 @@ class Routes(unittest.TestCase):
         self.assertFalse(c.get("/api/chart/bars?symbol=SPY&tf=1D&ext=1").json()["extended"])
         self.assertEqual(fake.asked[-1], ("SPY", "daily"))
 
+    def test_a_futures_intraday_chart_is_regular_hours_unless_extended(self):
+        # A future's session runs through the night: without ext its intraday
+        # chart is 09:30-16:00 ET like a stock's (the Extended hours switch).
+        class Night(FakeBars):
+            def bars(self, symbol, days, interval="daily", extended=False):
+                self.asked.append((symbol, interval) + (("extended",) if extended else ()))
+                return [{"t": f"2026-12-21T{t // 60:02d}:{t % 60:02d}:00", "o": 1.0, "h": 2.0, "l": 0.5,
+                         "c": 1.5, "v": 10} for t in range(0, 24 * 60, 5)]
+        fake = Night(futures=True)
+        c = self.client(Connections({"a": fake}, {"bars": "a"}))
+        regular = c.get("/api/chart/bars?symbol=%2FES&tf=5m").json()["bars"]
+        self.assertEqual((regular[0]["t"][11:16], regular[-1]["t"][11:16], len(regular)), ("09:30", "15:55", 78))
+        whole = c.get("/api/chart/bars?symbol=%2FES&tf=5m&ext=1").json()["bars"]
+        self.assertEqual((whole[0]["t"][11:16], whole[-1]["t"][11:16]), ("00:00", "23:55"))
+
     def test_a_symbol_the_bars_source_lacks_comes_from_another(self):
         stocks, futures = FakeBars(futures=False), FakeBars(futures=True)
         c = self.client(Connections({"tradier": stocks, "tasty": futures}, {"bars": "tradier"}))

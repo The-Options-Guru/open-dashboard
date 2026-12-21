@@ -11,6 +11,15 @@ The app shows data from your own accounts with data providers. It has nothing to
 - Once a connection is working, the other tabs fill in.
 - If two connections offer the same data, choose which one to use under **Who provides what** on the Connections tab. Each choice says which tabs it feeds.
 
+## Extended hours
+
+The **Extended hours** box at the top, beside Refresh, sets which hours every tab shows, for every symbol, futures included.
+
+- **Off** (the default): regular hours only, 9:30 am to 4 pm ET.
+- **On:** everything recorded: pre-market, after hours, the overnight session and a future's whole session from 6 pm ET.
+
+It applies to today and to past days alike: the Flow tab's charts, totals, large orders, Option volume, By expiration and Order flow; the Exposure tab's session trend and price chart; and the Chart tab. It only changes what's shown: the recorder keeps recording at its own hours. The choice is kept on this computer.
+
 ## Which tabs need what
 
 - **Exposure, Chain:** a connection that provides option chains (Tradier, tastytrade, Schwab, IBKR, TOS RTD (Windows only), or Cboe or Yahoo Finance for free delayed data; neither has futures).
@@ -330,7 +339,7 @@ Three panels share one time axis:
 
 A mark under a bar leans up, a mark over a bar leans down. They are things to look at, not signals to trade: on a strong trend day several will be wrong in a row. The list under the chart names each one; click it, or any bar, to open that time in the footprint.
 
-- **Hours:** Regular hours is 09:30 to 16:00 ET. Cumulative delta starts from zero at the first bar shown, so changing Hours moves the zero.
+- **Hours:** the **Extended hours** box at the top. Off, regular hours, 09:30 to 16:00 ET; on, everything recorded. Cumulative delta starts from zero at the first bar shown, so switching it moves the zero.
 - **A dashed amber line** means the time before it wasn't recorded.
 - **Futures are complete, stocks aren't.** A future trades on one exchange, and tastytrade sends every trade. A stock trades on many, and no connection sends them all: tastytrade sends only Nasdaq's, and Tradier sends every exchange but misses many trades. Checked just after the open, Tradier carried about 87% of SPY's volume and about half of QQQ's. So a stock's volume, delta and large prints run low (and more so on some stocks than others). Read a stock for direction, not size, and lean on /ES or /NQ.
 - **Stocks are rougher than futures in other ways too.** A stock's tape includes trades done off the exchanges, reported late, and the opening and closing auctions as single huge prints. Those can land on the wrong side.
