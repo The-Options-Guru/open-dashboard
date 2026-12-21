@@ -344,7 +344,15 @@ class Recorder:
         none and whose streams are all up. The count is that expiration's
         subscribed options, so a trimmed leg shows it."""
         subscribed = set(self.subscribed)
-        for exp, roots in self.roots_by_expiration().items():
+        by_exp = self.roots_by_expiration()
+        # A run of the underlyings' own prints only (--stock-trades-only, a
+        # futures run that leaves the options to another) lists no options,
+        # but its stocks are recorded all the same: one row for the day, or
+        # their prints read as never covered (outcomes "not recorded after",
+        # every minute partial). Missing from 0.9.70 to 0.9.87.
+        if not by_exp and getattr(self, "underlyings_only", False):
+            by_exp = {self.cfg.expiration: []}
+        for exp, roots in by_exp.items():
             if exp in self.db_sessions or not self.carriers(exp) <= self.up:
                 continue
             n = sum(1 for (_, e), syms in self.chains.items() if e == exp for s in syms if s in subscribed)

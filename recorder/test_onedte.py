@@ -163,6 +163,19 @@ class RecorderLegs(unittest.TestCase):
         self.rec.start_sessions()
         self.assertEqual(self.db.execute("SELECT roots FROM sessions WHERE expiration = ?", (D1,)).fetchall(), [("SPXW",)])
 
+    def test_a_run_of_the_stocks_own_prints_still_has_a_session(self):
+        # --stock-trades-only: no options listed, the stocks recorded.
+        cfg = SimpleNamespace(expiration=D0, db_path=":memory:")
+        rec = record.Recorder(cfg, [(SPY, D0)], {("SPY", D0): []})
+        try:
+            rec.underlyings_only = True
+            rec.up = {0}
+            rec.start_sessions()
+            self.assertEqual(rec.store.db.execute("SELECT expiration, roots, symbols, stocks FROM sessions").fetchall(),
+                             [(D0, "", 0, "SPY")])
+        finally:
+            rec.store.close()
+
     def test_startup_snapshots_every_chain(self):
         rows = dict(((e, n) for e, n in self.db.execute(
             "SELECT expiration, SUM(oi) FROM open_interest GROUP BY expiration")))
