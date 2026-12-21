@@ -102,24 +102,70 @@ and data, and the app can update itself from its About tab.
 ### Run from source
 
 For anyone who wants to tinker: everything the installers ship is in this
-repository. You need Python 3.11 or newer (3.12 on Linux) and Git.
+repository. You need [Git](https://git-scm.com/downloads) and Python 3.11 or
+newer ([python.org](https://www.python.org/downloads/); 3.12 on Linux).
+Check with `python --version` (`python3 --version` on a Mac or Linux).
+
+The packages go into a virtual environment, a `.venv` folder inside the
+project, so nothing is installed into your system's Python. Copy the block
+for your system into a terminal, one line at a time.
+
+**Windows** (PowerShell or Command Prompt):
 
 ```
 git clone https://github.com/The-Options-Guru/open-dashboard.git
 cd open-dashboard
 python -m venv .venv
+.venv\Scripts\pip install --no-deps -r requirements-lock.txt
+.venv\Scripts\python -m server
 ```
 
-Then, with the lock file for your system:
+If `python --version` shows something older than 3.11 but 3.11 is installed,
+make the environment with `py -3.11 -m venv .venv` instead.
 
-| System | Install the packages | Start it |
-|---|---|---|
-| Windows | `.venv\Scripts\pip install --no-deps -r requirements-lock.txt` | `.venv\Scripts\python -m server` |
-| Mac | `.venv/bin/pip install --no-deps -r requirements-lock-mac.txt` | `.venv/bin/python -m server` |
-| Linux | `sudo apt install libgirepository-2.0-dev libcairo2-dev python3-dev gir1.2-webkit2-4.1`, then `.venv/bin/pip install --no-deps -r requirements-lock-linux.txt` | `.venv/bin/python -m server` |
+**Mac** (Terminal):
 
-The tests: `pip install pytest httpx`, then `python -m pytest` (Node runs the
-page's JavaScript tests when it's installed). Your own installer:
+```
+git clone https://github.com/The-Options-Guru/open-dashboard.git
+cd open-dashboard
+python3 -m venv .venv
+.venv/bin/pip install --no-deps -r requirements-lock-mac.txt
+.venv/bin/python -m server
+```
+
+**Linux** (Ubuntu, Mint and the like; the system libraries are for the app's
+window):
+
+```
+sudo apt install git python3-venv libgirepository-2.0-dev libcairo2-dev python3-dev gir1.2-webkit2-4.1
+git clone https://github.com/The-Options-Guru/open-dashboard.git
+cd open-dashboard
+python3 -m venv .venv
+.venv/bin/pip install --no-deps -r requirements-lock-linux.txt
+.venv/bin/python -m server
+```
+
+To start it again later, open a terminal in the `open-dashboard` folder and
+run the last line again.
+
+Good to know:
+
+- **Use the lock file, with `--no-deps`.** `requirements-lock*.txt` lists
+  the exact versions the installers are built and tested with, everything
+  included. Without `--no-deps`, pip tries to honour an older limit in one
+  package (ib_async asks for aeventkit below 3) and pulls in numpy, which the
+  app doesn't need. `requirements.txt` lists only the direct dependencies,
+  with looser versions: it works, but you may get newer, untested ones.
+- **No need to activate the environment.** `.venv\Scripts\python` (Windows)
+  or `.venv/bin/python` uses it directly. If you'd rather activate it
+  (`.venv\Scripts\activate`, or `source .venv/bin/activate`), plain `pip`
+  and `python` then mean the environment's.
+- **Updating:** `git pull`, then the `pip install` line again, in case the
+  lock file changed.
+
+The tests: `.venv\Scripts\pip install pytest httpx` (or `.venv/bin/pip`),
+then `.venv\Scripts\python -m pytest` (Node runs the page's JavaScript tests
+when it's installed). Your own installer:
 `python packaging/build.py --installer`, on the system it's for. Adding a tab
 or a data source: [docs/writing-a-module.md](docs/writing-a-module.md) and
 [docs/writing-a-connector.md](docs/writing-a-connector.md).
