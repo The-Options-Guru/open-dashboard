@@ -25,6 +25,18 @@ class ConnectorError(Exception):
     """The vendor failed or refused. The message goes to the local log only."""
 
 
+class QuotesRefused(ConnectorError):
+    """The vendor lists the contracts but won't price them for this account
+    (an unfunded tastytrade account, 2026-12-21). `rows` is the chain
+    without prices, open interest None, when the call was for a chain: what
+    a recorder needs to subscribe. A tab that shows prices treats it as the
+    error it is."""
+
+    def __init__(self, message: str, rows: list | None = None):
+        super().__init__(message)
+        self.rows = rows
+
+
 # The longest a connector pauses after a rate-limit answer, whatever it asks.
 MAX_RATE_LIMIT_PAUSE_S = 300
 

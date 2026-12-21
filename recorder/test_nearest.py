@@ -148,3 +148,37 @@ class TradingDay(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main()
+
+
+class UnpricedChains(unittest.TestCase):
+    """A connection that lists contracts but won't price them (an unfunded
+    tastytrade account: connectors/base.py QuotesRefused) still records."""
+
+    class Refused(Exception):
+        def __init__(self, message, rows=None):
+            super().__init__(message)
+            self.rows = rows
+
+    def test_the_contract_list_is_enough_to_record(self):
+        refused = self.Refused
+
+        class Unfunded(FakeChains):
+            def chain(self, symbol, expiration):
+                rows = [{**o, "open_interest": None} for o in FakeChains.chain(self, symbol, expiration)]
+                raise refused("tastytrade refuses quotes to this account (403)", rows)
+
+        _, options = None, chains.all_chains(Unfunded(), [(SPY, TUE)])
+        self.assertEqual([o["symbol"] for o in options[("SPY", TUE)]], ["SPY261013C00100000"])
+        self.assertIsNone(options[("SPY", TUE)][0]["open_interest"])
+
+    def test_any_other_failure_still_fails(self):
+        class Down(FakeChains):
+            def chain(self, symbol, expiration):
+                raise self_error
+
+        self_error = self.Refused("no rows")                     # refused, but nothing listed to fall back on
+        with self.assertRaises(self.Refused):
+            chains.all_chains(Down(), [(SPY, TUE)])
+        self_error = OSError("vendor down")
+        with self.assertRaises(OSError):
+            chains.all_chains(Down(), [(SPY, TUE)])

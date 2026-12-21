@@ -6,12 +6,38 @@ spot quotes. Blocking calls; record.py runs them in a thread.
 `chains` is any OptionChains connection and `quotes` any Quotes connection
 (connectors/base.py), so nothing here knows the vendor."""
 
+from datetime import datetime
+from zoneinfo import ZoneInfo
+
 
 def chain_options(chains, combo, expiration):
     """One combo's root on one expiration, as OptionChains.chain dicts sorted
-    by OCC symbol, or [] if the date isn't listed."""
-    return sorted((o for o in chains.chain(combo.symbol, expiration) if o["root"] == combo.root),
-                  key=lambda o: o["symbol"])
+    by OCC symbol, or [] if the date isn't listed. A connection that lists
+    the contracts but won't price them (connectors/base.py QuotesRefused: an
+    unfunded tastytrade account) still gives the list, which is all the
+    recorder needs to subscribe; open interest then isn't snapshotted."""
+    try:
+        listed = chains.chain(combo.symbol, expiration)
+    except Exception as e:  # noqa: BLE001 -- only QuotesRefused carries rows; anything else goes on up
+        listed = getattr(e, "rows", None)
+        if listed is None:
+            raise
+        _warn_unpriced(str(e))
+    return sorted((o for o in listed if o["root"] == combo.root), key=lambda o: o["symbol"])
+
+
+_warned = set()
+
+
+def _warn_unpriced(message):
+    """Say once per run why the chain came without prices."""
+    if message not in _warned:
+        _warned.add(message)
+        try:   # record.py log()'s shape; never let logging stop the recording
+            print(f"[{datetime.now(ZoneInfo('America/New_York')):%H:%M:%S} ET]",
+                  f"{message}. Recording goes on without open interest.", flush=True)
+        except (OSError, ValueError):
+            pass
 
 
 def all_chains(chains, legs):

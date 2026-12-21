@@ -114,7 +114,7 @@ from datetime import datetime, timezone
 import requests
 
 from core.sessions import ET, in_extended_session, is_future
-from .base import (Bars, Connector, ConnectorError, Field, OptionChains, QuoteBoard, Quotes, StreamSession,
+from .base import (Bars, Connector, ConnectorError, QuotesRefused, Field, OptionChains, QuoteBoard, Quotes, StreamSession,
                    TradeStream, board_checked, board_row, board_symbols, recorder_streams)
 from .futures_options import occ as occ_symbol
 
@@ -143,6 +143,12 @@ RATE_LIMIT_WAITS_S = (2.0, 5.0, 15.0)
 CHAIN_CACHE_S = 300          # strikes change once a day
 QUOTE_CACHE_S = 10
 BOARD_BATCH = 100           # symbols per /market-data/by-type call (its limit)
+# A 403 on /market-data/: the login is good but the account gets no quotes.
+# A member's unfunded account, 2026-12-21: its recorder's chain load then
+# retried all day ("chain fetch failed ... (403)").
+QUOTES_REFUSED = ("tastytrade refuses quotes to this account (403). tastytrade's API prices contracts only for "
+                  "funded accounts. For option chains and quotes, add Cboe (delayed) or another source on the "
+                  "Connections tab and pick it there")
 TOKEN_MARGIN_S = 60          # refresh an access token this long before it expires
 # The DXLink token from /api-quote-tokens is good ~24 h; it's kept and reused
 # for this long, or until a stream refuses it. Fetching one for every chart
@@ -192,6 +198,11 @@ def streamer_to_occ(sym: str) -> str | None:
     if not m:
         return None
     return f"{m[1]}{m[2]}{m[3]}{round(float(m[4]) * 1000):08d}"
+
+
+def _unpriced(row: dict) -> dict:
+    """A chain row with no quote: its open interest unknown, not zero."""
+    return {**row, "open_interest": None}
 
 
 def _num(v):
@@ -333,6 +344,8 @@ class TastytradeConnector(Connector, Quotes, QuoteBoard, Bars, OptionChains, Tra
                 if "<html" in body[:200].lower():   # an error page: its title says enough
                     m = re.search(r"<title>(.*?)</title>", body, re.I | re.S)
                     body = m.group(1).strip() if m else "an error page"
+                if res.status_code == 403 and path.startswith("/market-data/"):
+                    raise QuotesRefused(QUOTES_REFUSED + f" (tastytrade said: {body[:200]})")
                 raise ConnectorError(f"tastytrade {path} failed ({res.status_code}): {body[:200]}")
             return self._json(res, path)
 
@@ -426,9 +439,13 @@ class TastytradeConnector(Connector, Quotes, QuoteBoard, Bars, OptionChains, Tra
                                           strike, right))
         if not contracts:
             return []
-        data = self._market_data("future-option", [c[1] for c in contracts])
         with self._cache_lock:
             self._fop_streams.update({c[0]: c[2] for c in contracts})
+        try:
+            data = self._market_data("future-option", [c[1] for c in contracts])
+        except QuotesRefused as e:
+            raise QuotesRefused(str(e), [_unpriced(self._chain_row(occ, root, expiration, strike, right, {}))
+                                         for occ, _, _, root, strike, right in contracts]) from e
         return [self._chain_row(occ, root, expiration, strike, right, data.get(sym) or {})
                 for occ, sym, _, root, strike, right in contracts]
 
@@ -574,7 +591,11 @@ class TastytradeConnector(Connector, Quotes, QuoteBoard, Bars, OptionChains, Tra
                             contracts.append((s[right], root, strike, right))
         if not contracts:
             return []
-        data = self._market_data("equity-option", [c[0] for c in contracts])
+        try:
+            data = self._market_data("equity-option", [c[0] for c in contracts])
+        except QuotesRefused as e:
+            raise QuotesRefused(str(e), [_unpriced(self._chain_row(occ, root, expiration, strike, right, {}))
+                                         for occ, root, strike, right in contracts]) from e
         return [self._chain_row(occ, root, expiration, strike, right, data.get(occ) or {})
                 for occ, root, strike, right in contracts]
 

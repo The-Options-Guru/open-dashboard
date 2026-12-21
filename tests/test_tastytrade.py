@@ -16,7 +16,7 @@ from unittest import mock
 import requests
 
 from connectors import tastytrade as ttmod
-from connectors.base import ConnectorError
+from connectors.base import ConnectorError, QuotesRefused
 from connectors.tastytrade import TastytradeConnector, occ_to_streamer, streamer_to_occ
 from tests.contract import ConnectorContract
 
@@ -100,7 +100,7 @@ class FakeTasty:
     Anything else fails the test: the connector has no business trading."""
 
     def __init__(self, fail=None, strikes=None):
-        self.fail = fail        # None | "http" | "network" | "expire-once" | "refuse-login"
+        self.fail = fail        # None | "http" | "network" | "expire-once" | "refuse-login" | "unfunded"
         self.strikes = strikes
         self.headers = {}
         self.logins, self.gets, self.batches = [], [], []
@@ -137,6 +137,8 @@ class FakeTasty:
         if path.startswith("/futures-option-chains/"):
             return Response(404, "fake: no chain")
         if path == "/market-data/by-type":
+            if self.fail == "unfunded":
+                return Response(403, {"error": {"code": "fake_unfunded", "message": "fake: no quotes"}})
             if "equity-option" in params:
                 syms = params["equity-option"]
                 self.batches.append(len(syms))
@@ -484,6 +486,24 @@ class TastytradeQuirks(unittest.TestCase):
         self.assertEqual(len(chain), 520)
         self.assertEqual(sorted(fake.batches), [20, 100, 100, 100, 100, 100])
         self.assertTrue(all(o["open_interest"] == 900 for o in chain if o["strike"] != 5010.0))
+
+    def test_an_unfunded_account_gets_the_contracts_without_prices(self):
+        # A member's unfunded account, 2026-12-21: /market-data/by-type 403.
+        c, _ = tasty(fail="unfunded")
+        with self.assertRaises(QuotesRefused) as caught:
+            c.chain("SPX", EXP)
+        self.assertIn("funded accounts", str(caught.exception))
+        self.assertIn("fake_unfunded", str(caught.exception))       # tastytrade's own words kept
+        rows = caught.exception.rows
+        self.assertEqual({o["root"] for o in rows}, {"SPXW", "SPX"})
+        self.assertIn("SPXW300102C05000000", {o["symbol"] for o in rows})
+        self.assertTrue(all(o["open_interest"] is None and o["bid"] == 0 for o in rows))
+        with self.assertRaises(QuotesRefused) as futures:
+            c.chain("/ES", EXP)
+        self.assertTrue(futures.exception.rows)
+        with self.assertRaises(QuotesRefused) as quote:             # a plain quote: no rows
+            c.quote("SPX")
+        self.assertIsNone(quote.exception.rows)
 
     def test_nested_chain_is_fetched_once_per_window(self):
         c, fake = tasty()
