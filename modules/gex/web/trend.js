@@ -324,8 +324,9 @@
 
     var W = 960;
     var scale = (gexHistorySvg.getBoundingClientRect().width || W) / W;
-    var narrow = scale < 0.6;
-    var H = narrow ? 380 : 260;
+    // As tall as the by-strike chart (strikes.js, 960 x 420), which it sits
+    // beside from 1600px wide.
+    var H = 420;
     gexHistorySvg.setAttribute("viewBox", "0 0 " + W + " " + H);
     var tickFs = Math.max(10, Math.min(30, Math.round(11 / scale)));
     gexHistorySvg.style.setProperty("--tick-fs", tickFs + "px");
