@@ -6,7 +6,7 @@
             before (server/chain_oi.py; `oiChange` says when each was seen),
             its greeks from its IV (core/gex.contract_greeks), the strikes
             nearest 16 delta each side (`sd16`, about one standard deviation)
-            and 5 delta (`d5`, about 1.6)
+            and 2.5 delta (`sd2`, about two)
             and the expected move to expiration (`move`, core/moves.py, as
             the Exposure tab's)
     oi-earlier  GET ?symbol=&root=&expiration=: the earlier figures this copy
@@ -237,6 +237,6 @@ def make_router(ctx):
         strikes = by_strike(listed, p["root"], computed, earlier, greeks if forward else None)
         return {**p, "source": source, "spot": spot, "forward": forward,
                 "oiChange": earlier and {"fromMs": earlier["prevSeenMs"], "toMs": earlier["curSeenMs"]},
-                "strikes": strikes, "sd16": delta_strikes(strikes), "d5": delta_strikes(strikes, 0.05), "move": move}
+                "strikes": strikes, "sd16": delta_strikes(strikes), "sd2": delta_strikes(strikes, 0.025), "move": move}
 
     return router

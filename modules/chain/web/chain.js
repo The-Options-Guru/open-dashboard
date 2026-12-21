@@ -86,10 +86,10 @@
   // the ATM straddle (core/moves.py, as on the Exposure tab).
   function moveLine(body) {
     var box = $("chainMove");
-    var sd = body.sd16 || {}, d5 = body.d5 || {}, m = body.move;
+    var sd = body.sd16 || {}, sd2 = body.sd2 || {}, m = body.move;
     var parts = [];
     if (sd.put != null && sd.call != null) parts.push("1 SD (16\u0394): " + strike(sd.put) + " \u2013 " + strike(sd.call));
-    if (d5.put != null && d5.call != null) parts.push("5\u0394: " + strike(d5.put) + " \u2013 " + strike(d5.call));
+    if (sd2.put != null && sd2.call != null) parts.push("2 SD (2.5\u0394): " + strike(sd2.put) + " \u2013 " + strike(sd2.call));
     if (m && m.ivMove != null) {
       parts.push("ATM IV " + pct(m.iv) + ": \u00b1" + m.ivMove.toFixed(2) + " (" +
                  (m.spot - m.ivMove).toFixed(2) + " \u2013 " + (m.spot + m.ivMove).toFixed(2) + ")");
@@ -136,16 +136,16 @@
       return;
     }
     var marked = spot == null;
-    var sd = last.sd16 || {}, d5 = last.d5 || {};
+    var sd = last.sd16 || {}, sd2 = last.sd2 || {};
     rows.forEach(function (r) {
       var tr = el("tr");
       // A line between the strikes either side of spot.
       if (!marked && r.strike >= spot) { tr.className = "chain-spot"; marked = true; }
       cells(tr, r.call, spot != null && r.strike < spot ? "chain-itm"
                         : sd.call != null && r.strike >= sd.call ? "chain-out" : null);
-      // The strike outlined at 16 delta (solid) and 5 delta (dashed), either side.
+      // The strike outlined at 16 delta (solid) and 2.5 delta (dashed), either side.
       var mark = r.strike === sd.call || r.strike === sd.put ? " chain-sd"
-               : r.strike === d5.call || r.strike === d5.put ? " chain-d5" : "";
+               : r.strike === sd2.call || r.strike === sd2.put ? " chain-sd2" : "";
       tr.appendChild(el("td", "chain-strike" + mark, strike(r.strike)));
       cells(tr, r.put, spot != null && r.strike > spot ? "chain-itm"
                        : sd.put != null && r.strike <= sd.put ? "chain-out" : null);

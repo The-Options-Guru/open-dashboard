@@ -414,7 +414,7 @@ The option chain for the selected expiration: calls on the left, puts on the rig
 **Expected move**, the line above the table, says how far the market prices the underlying to move by this expiration:
 
 - **1 SD (16Δ):** the call and put strikes nearest 16 delta, outlined in the table; those strikes and the ones beyond them (calls above, puts below) are tinted. 16 delta is about one standard deviation out, roughly a 68% chance of finishing between them. Each side uses its own IV, so with the usual put skew the put strike sits further away.
-- **5Δ:** the strikes nearest 5 delta, outlined dashed: about 1.6 standard deviations out, roughly a 90% chance of finishing between them. (Exactly 2 standard deviations is about 2.3 delta.)
+- **2 SD (2.5Δ):** the strikes nearest 2.5 delta, outlined dashed: about two standard deviations out, roughly a 95% chance of finishing between them.
 - **ATM IV:** spot × at-the-money IV × √(time left), the same one standard deviation up and down. The Exposure tab's daily and weekly lines use this.
 - **Straddle:** the at-the-money straddle's price, what buying the move costs.
 

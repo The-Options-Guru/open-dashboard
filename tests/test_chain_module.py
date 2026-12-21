@@ -137,9 +137,9 @@ class ChainRoute(unittest.TestCase):
         def nearest(side, aim):
             return min(res["strikes"], key=lambda r: abs(r[side]["delta"] - aim))["strike"]
         self.assertEqual(res["sd16"], {"call": nearest("call", 0.16), "put": nearest("put", -0.16)})
-        self.assertEqual(res["d5"], {"call": nearest("call", 0.05), "put": nearest("put", -0.05)})
-        self.assertGreater(res["d5"]["call"], res["sd16"]["call"])
-        self.assertLess(res["d5"]["put"], res["sd16"]["put"])
+        self.assertEqual(res["sd2"], {"call": nearest("call", 0.025), "put": nearest("put", -0.025)})
+        self.assertGreater(res["sd2"]["call"], res["sd16"]["call"])
+        self.assertLess(res["sd2"]["put"], res["sd16"]["put"])
         self.assertLess(abs(res["sd16"]["call"] - (100 + sd)), 1.5)
         self.assertLess(abs(res["sd16"]["put"] - (100 - sd)), 1.5)
         move = res["move"]
@@ -155,7 +155,7 @@ class ChainRoute(unittest.TestCase):
         side = res["strikes"][0]["call"]
         self.assertEqual([side[k] for k in ("delta", "gamma", "theta", "vega")], [None] * 4)
         self.assertEqual(res["sd16"], {"call": None, "put": None})
-        self.assertEqual(res["d5"], {"call": None, "put": None})
+        self.assertEqual(res["sd2"], {"call": None, "put": None})
         self.assertIsNone(res["move"])
 
     def test_spot_is_optional(self):
