@@ -12,6 +12,13 @@
 }
 .chain-table thead .chain-strike { background: var(--surface-1); }
 .chain-table td.chain-itm { background: var(--diverge-mid); }
+/* Beyond the 16-delta strike on its side: outside one standard deviation.
+   A tint of the accent the 16-delta outline uses, so the two read together,
+   and apart from the grey in-the-money shade. */
+.chain-table td.chain-out {
+  background: rgba(124, 110, 210, 0.14);   /* for a web view without color-mix (older Linux WebKit) */
+  background: color-mix(in srgb, var(--accent-line) 13%, transparent);
+}
 .chain-table td.chain-up { color: var(--bull); }
 .chain-table td.chain-down { color: var(--bear); }
 /* Spot falls between this strike and the one above it. */

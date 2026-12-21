@@ -71,10 +71,12 @@
     thead.appendChild(names);
   }
 
-  function cells(tr, side, itm, sd) {
+  // shade: "chain-itm" in the money, "chain-out" beyond the 16-delta strike
+  // (outside one standard deviation), or null.
+  function cells(tr, side, shade, sd) {
     columns().forEach(function (col) {
       var v = side ? side[col[0]] : null;
-      var cls = [itm ? "chain-itm" : null, side && col[3] ? col[3](v) : null,
+      var cls = [shade, side && col[3] ? col[3](v) : null,
                  sd && col[0] === "delta" ? "chain-sd" : null].filter(Boolean).join(" ");
       tr.appendChild(el("td", cls || null, side ? col[2](v) : ""));
     });
@@ -140,9 +142,11 @@
       // A line between the strikes either side of spot.
       if (!marked && r.strike >= spot) { tr.className = "chain-spot"; marked = true; }
       var sdCall = r.strike === sd.call, sdPut = r.strike === sd.put;
-      cells(tr, r.call, spot != null && r.strike < spot, sdCall);
+      cells(tr, r.call, spot != null && r.strike < spot ? "chain-itm"
+                        : sd.call != null && r.strike > sd.call ? "chain-out" : null, sdCall);
       tr.appendChild(el("td", "chain-strike" + (sdCall || sdPut ? " chain-sd" : ""), strike(r.strike)));
-      cells(tr, r.put, spot != null && r.strike > spot, sdPut);
+      cells(tr, r.put, spot != null && r.strike > spot ? "chain-itm"
+                       : sd.put != null && r.strike < sd.put ? "chain-out" : null, sdPut);
       rowsEl.appendChild(tr);
     });
   }
