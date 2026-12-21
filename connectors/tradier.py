@@ -29,6 +29,18 @@ Stream quirks (measured; docs/tape-notes.md 6.5, 6.10, 6.16, and the
     left to the caller (StreamSession's contract).
   - Every numeric field is a string; `date` is epoch ms. A frame may hold
     several newline-separated messages ("linebreak": true).
+  - A timesale's sale conditions (`flag`, the same codes IBKR and
+    tastytrade send, run together: "@F", "@4W", "7V", "@I") come only with
+    "advancedDetails": true. "validOnly" (on unless sent false) leaves out
+    every print not eligible to set the last price: odd lots, average-price
+    and contingent prints. Probed 2026-12-21 on SPY, QQQ and NVDA for 90 s:
+    2,081 timesales with it, 5,325 without (3,244 more, 54,622 shares,
+    nearly all odd lots), none with a flag before advancedDetails. A `trade`
+    still comes only for valid prints (none of 189 flagged, none of 2,702
+    odd lots). So a subscription of shares alone (a stock-trades-only run)
+    asks for them all; one with options keeps validOnly until what Tradier
+    calls invalid in options is looked at. A share print whose conditions
+    say it isn't a trade at that moment (core/saleconds.py) moves no price.
 """
 
 import asyncio
@@ -41,6 +53,7 @@ from datetime import datetime, timedelta
 
 import requests
 
+from core import saleconds
 from core.sessions import ET, in_extended_session, is_future
 from .base import (Bars, Connector, ConnectorError, Field, OptionChains, QuoteBoard, Quotes, StreamSession,
                    TradeStream, board_checked, board_row, board_symbols, recorder_streams)
@@ -293,9 +306,14 @@ class TradierConnector(Connector, Quotes, QuoteBoard, Bars, OptionChains, TradeS
 # -- the stream -------------------------------------------------------------------
 
 def _subscribe_message(symbols: list[str], session_id: str) -> str:
-    """The exact text sent, so stream_fits sizes what is really sent."""
-    return json.dumps({"symbols": symbols, "sessionid": session_id,
-                       "filter": ["timesale", "trade"], "linebreak": True})
+    """The exact text sent, so stream_fits sizes what is really sent. Sale
+    conditions always; every print, odd lots included, when no option is in
+    it (module docstring)."""
+    msg = {"symbols": symbols, "sessionid": session_id,
+           "filter": ["timesale", "trade"], "linebreak": True, "advancedDetails": True}
+    if not any(_OCC_RE.match(s) for s in symbols):
+        msg["validOnly"] = False
+    return json.dumps(msg)
 
 
 def _live_last(q: dict):
@@ -332,6 +350,8 @@ def _print(msg: dict, kind: str) -> dict | None:
         return None
     if not math.isfinite(price) or price <= 0 or size <= 0 or ts <= 0:
         return None
+    if msg.get("cancel") is True or msg.get("correction") is True:
+        return None     # undoes or replaces an earlier print: not one more
     ev = {"kind": kind, "symbol": msg["symbol"], "ts_ms": int(ts), "price": price,
           "size": int(size), "bid": _num(msg.get("bid")), "ask": _num(msg.get("ask")),
           "exch": msg.get("exch") or None}
@@ -360,6 +380,10 @@ def _events(msg, underlyings: frozenset) -> list[dict]:
     kind = msg.get("type")
     if msg["symbol"] in underlyings:
         tick = _tick(msg) if kind in ("trade", "timesale") else None
+        if tick is not None and kind == "timesale" and saleconds.kind(msg.get("flag")) in saleconds.NOT_NOW:
+            # An average-price or contingent print, at a price from elsewhere.
+            share = _print(msg, "stock")
+            return [share] if share else [{"kind": "other"}]
         if tick is None:
             # A placeholder `trade` is noise; anything else is counted.
             return [] if kind == "trade" else [{"kind": "other"}]

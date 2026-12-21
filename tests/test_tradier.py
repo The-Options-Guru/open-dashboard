@@ -275,8 +275,30 @@ class TradierStream(unittest.TestCase):
         _, fake, _ = self.run_stream()
         self.assertEqual(fake.sockets[0].sent, [{
             "symbols": ["SPX", OPT_C, OPT_P, "SPY"], "sessionid": "fake-session-1",
-            "filter": ["timesale", "trade"], "linebreak": True}])
+            "filter": ["timesale", "trade"], "linebreak": True, "advancedDetails": True}])
         self.assertEqual(fake.sockets[0].closed, 1)
+
+    def test_shares_alone_ask_for_every_print(self):
+        # A stock-trades-only run: odd lots, average-price and contingent
+        # prints too (validOnly false). With options in it, as before.
+        shares = json.loads(tradier_mod._subscribe_message(["NVDA", "QQQ", "SPY"], "s"))
+        self.assertIs(shares["validOnly"], False)
+        self.assertIs(shares["advancedDetails"], True)
+        mixed = json.loads(tradier_mod._subscribe_message(["SPY", OPT_C], "s"))
+        self.assertNotIn("validOnly", mixed)
+
+    def test_an_average_price_print_moves_no_price_but_is_kept(self):
+        msg = timesale("SPY", "499.20", "900", exch="D", flag="@4W")
+        events = tradier_mod._events(msg, frozenset({"SPY"}))
+        self.assertEqual([e["kind"] for e in events], ["stock"])
+        self.assertEqual(events[0]["cond"], "@4W")
+        plain = tradier_mod._events(timesale("SPY", "500.0", "100", flag="@F"), frozenset({"SPY"}))
+        self.assertEqual([e["kind"] for e in plain], ["tick", "stock"])
+
+    def test_a_cancel_or_correction_is_not_another_print(self):
+        for more in ({"cancel": True}, {"correction": True}):
+            self.assertIsNone(tradier_mod._print(timesale("SPY", "500.0", "100", **more), "stock"))
+        self.assertIsNotNone(tradier_mod._print(timesale("SPY", "500.0", "100", cancel=False), "stock"))
 
     def test_every_connection_gets_a_fresh_session(self):
         conn = tradier()
