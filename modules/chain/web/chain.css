@@ -12,7 +12,7 @@
 }
 .chain-table thead .chain-strike { background: var(--surface-1); }
 .chain-table td.chain-itm { background: var(--diverge-mid); }
-/* Beyond the 16-delta strike on its side: outside one standard deviation.
+/* The 16-delta strike on its side and beyond: one standard deviation and out.
    A tint of the accent the 16-delta outline uses, so the two read together,
    and apart from the grey in-the-money shade. */
 .chain-table td.chain-out {
@@ -24,8 +24,9 @@
 /* Spot falls between this strike and the one above it. */
 .chain-table tr.chain-spot td { border-top: 2px solid var(--accent-line); }
 .chain-table td.chain-empty { text-align: left; color: var(--text-secondary); padding: 14px 10px; }
-/* The strikes nearest 16 delta (about one standard deviation): the delta
-   cell on that side, and the strike, outlined in the accent. */
+/* The strikes nearest 16 delta (about one standard deviation) outlined in
+   the accent, and nearest 5 delta dashed. */
 .chain-table td.chain-sd { font-weight: 700; box-shadow: inset 0 0 0 2px var(--accent-line); }
+.chain-table td.chain-d5 { font-weight: 700; outline: 2px dashed var(--accent-line); outline-offset: -3px; }
 .chain-move { margin: 0 0 8px; font-size: 13px; color: var(--text-primary); font-variant-numeric: tabular-nums; }
 .chain-move[hidden] { display: none; }

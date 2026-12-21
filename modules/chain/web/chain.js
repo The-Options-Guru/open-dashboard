@@ -71,13 +71,12 @@
     thead.appendChild(names);
   }
 
-  // shade: "chain-itm" in the money, "chain-out" beyond the 16-delta strike
-  // (outside one standard deviation), or null.
-  function cells(tr, side, shade, sd) {
+  // shade: "chain-itm" in the money, "chain-out" at or beyond the 16-delta
+  // strike (one standard deviation and out), or null.
+  function cells(tr, side, shade) {
     columns().forEach(function (col) {
       var v = side ? side[col[0]] : null;
-      var cls = [shade, side && col[3] ? col[3](v) : null,
-                 sd && col[0] === "delta" ? "chain-sd" : null].filter(Boolean).join(" ");
+      var cls = [shade, side && col[3] ? col[3](v) : null].filter(Boolean).join(" ");
       tr.appendChild(el("td", cls || null, side ? col[2](v) : ""));
     });
   }
@@ -87,9 +86,10 @@
   // the ATM straddle (core/moves.py, as on the Exposure tab).
   function moveLine(body) {
     var box = $("chainMove");
-    var sd = body.sd16 || {}, m = body.move;
+    var sd = body.sd16 || {}, d5 = body.d5 || {}, m = body.move;
     var parts = [];
     if (sd.put != null && sd.call != null) parts.push("1 SD (16\u0394): " + strike(sd.put) + " \u2013 " + strike(sd.call));
+    if (d5.put != null && d5.call != null) parts.push("5\u0394: " + strike(d5.put) + " \u2013 " + strike(d5.call));
     if (m && m.ivMove != null) {
       parts.push("ATM IV " + pct(m.iv) + ": \u00b1" + m.ivMove.toFixed(2) + " (" +
                  (m.spot - m.ivMove).toFixed(2) + " \u2013 " + (m.spot + m.ivMove).toFixed(2) + ")");
@@ -136,17 +136,19 @@
       return;
     }
     var marked = spot == null;
-    var sd = last.sd16 || {};
+    var sd = last.sd16 || {}, d5 = last.d5 || {};
     rows.forEach(function (r) {
       var tr = el("tr");
       // A line between the strikes either side of spot.
       if (!marked && r.strike >= spot) { tr.className = "chain-spot"; marked = true; }
-      var sdCall = r.strike === sd.call, sdPut = r.strike === sd.put;
       cells(tr, r.call, spot != null && r.strike < spot ? "chain-itm"
-                        : sd.call != null && r.strike > sd.call ? "chain-out" : null, sdCall);
-      tr.appendChild(el("td", "chain-strike" + (sdCall || sdPut ? " chain-sd" : ""), strike(r.strike)));
+                        : sd.call != null && r.strike >= sd.call ? "chain-out" : null);
+      // The strike outlined at 16 delta (solid) and 5 delta (dashed), either side.
+      var mark = r.strike === sd.call || r.strike === sd.put ? " chain-sd"
+               : r.strike === d5.call || r.strike === d5.put ? " chain-d5" : "";
+      tr.appendChild(el("td", "chain-strike" + mark, strike(r.strike)));
       cells(tr, r.put, spot != null && r.strike > spot ? "chain-itm"
-                       : sd.put != null && r.strike < sd.put ? "chain-out" : null, sdPut);
+                       : sd.put != null && r.strike <= sd.put ? "chain-out" : null);
       rowsEl.appendChild(tr);
     });
   }
