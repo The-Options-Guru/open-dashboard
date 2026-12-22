@@ -16,7 +16,7 @@ from core.blackscholes import (bs_charm, bs_delta, bs_gamma, bs_price, bs_vanna,
                                norm_cdf)
 from core.gex import (ET, SECONDS_PER_YEAR, compute_gex, estimate_effective_spot,
                       merge_across_expirations, mid_price, years_to_expiry)
-from core.levels import find_gamma_flip, find_walls
+from core.levels import find_gamma_flip, find_walls, find_zero_gamma, gamma_legs, net_gex_at
 from core.moves import atm_terms, expected_moves, next_weekly_expiration, weekly_expiration
 from core.sessions import in_extended_session, in_overnight, is_market_hours, session_date_of
 from core.snapshot import RefreshError, build_snapshot
@@ -279,6 +279,71 @@ class Levels(unittest.TestCase):
         self.assertIsNone(find_gamma_flip([row(95, -1), row(100, -2)], 100))
         self.assertIsNone(find_gamma_flip([row(100, 1)], 100))
         self.assertIsNone(find_gamma_flip([], 100))
+
+
+class ZeroGamma(unittest.TestCase):
+    """The gamma profile: total net GEX repriced at other underlying prices."""
+
+    T_WEEK = 7 / 365
+
+    def legs(self, contracts, spot=100.0, t=None, futures=False, multiplier=100.0):
+        t = self.T_WEEK if t is None else t
+        now = datetime(2030, 1, 18, 16, 0, tzinfo=ET) - timedelta(seconds=t * SECONDS_PER_YEAR)
+        rows = compute_gex(contracts, spot, EXP, R, now, multiplier, futures)
+        return rows, gamma_legs([(rows, spot, t)], spot, R, futures)
+
+    def test_net_gex_at_spot_is_the_rows_total(self):
+        chain = [contract(k, right, spot=100, t=self.T_WEEK, oi=50 + k)
+                 for k in range(90, 111, 5) for right in ("call", "put")]
+        rows, legs = self.legs(chain)
+        self.assertAlmostEqual(net_gex_at(legs, 100.0, 100.0), sum(r["gexComputed"] for r in rows),
+                               delta=1e-6 * sum(r["gexComputedAbs"] for r in rows))
+
+    def test_futures_net_gex_at_spot_is_the_rows_total(self):
+        # Options on a future: Black-76, priced off F e^(-rT).
+        f, t = 6000.0, 30 / 365
+        model = f * math.exp(-R * t)
+        chain = [contract(k, right, spot=model, t=t, oi=10) for k in (5800, 6000, 6200)
+                 for right in ("call", "put")]
+        rows, legs = self.legs(chain, spot=f, t=t, futures=True, multiplier=50.0)
+        self.assertAlmostEqual(net_gex_at(legs, f, 50.0), sum(r["gexComputed"] for r in rows),
+                               delta=1e-6 * sum(r["gexComputedAbs"] for r in rows))
+
+    def test_crosses_between_put_heavy_below_and_call_heavy_above(self):
+        chain = [contract(95, "put", t=self.T_WEEK, oi=1000), contract(95, "call", t=self.T_WEEK, oi=0),
+                 contract(105, "call", t=self.T_WEEK, oi=1000), contract(105, "put", t=self.T_WEEK, oi=0)]
+        _, legs = self.legs(chain)
+        z = find_zero_gamma(legs, 100.0, 100.0)
+        # Equal OI, equal vol, symmetric strikes: the balance sits at the middle
+        # (a touch under it: gamma at a fixed distance is larger at lower prices).
+        self.assertAlmostEqual(z, 100.0, delta=0.5)
+        self.assertLess(net_gex_at(legs, z - 1, 100.0), 0)
+        self.assertGreater(net_gex_at(legs, z + 1, 100.0), 0)
+        self.assertAlmostEqual(net_gex_at(legs, z, 100.0) / net_gex_at(legs, z + 1, 100.0), 0, places=4)
+
+    def test_whole_chain_not_one_strike(self):
+        # A small put strike just under spot makes the per-strike flip land
+        # there, between 99 and 100; the whole chain only turns negative lower,
+        # where the big 95 puts outweigh the calls.
+        chain = [contract(95, "put", t=self.T_WEEK, oi=5000), contract(99, "put", t=self.T_WEEK, oi=300),
+                 contract(100, "call", t=self.T_WEEK, oi=2000), contract(101, "call", t=self.T_WEEK, oi=100),
+                 contract(103, "call", t=self.T_WEEK, oi=2000)]
+        rows, legs = self.legs(chain)
+        flip, z = find_gamma_flip(rows, 100.0), find_zero_gamma(legs, 100.0, 100.0)
+        self.assertGreater(flip, 99)
+        self.assertGreater(net_gex_at(legs, 100.0, 100.0), 0)
+        self.assertIsNotNone(z)
+        self.assertLess(z, 99)
+
+    def test_one_sign_everywhere_is_none(self):
+        _, legs = self.legs([contract(k, "call", t=self.T_WEEK) for k in (95, 100, 105)])
+        self.assertIsNone(find_zero_gamma(legs, 100.0, 100.0))
+        self.assertIsNone(find_zero_gamma([], 100.0, 100.0))
+
+    def test_no_iv_or_no_oi_is_left_out(self):
+        rows = [{"strike": 100, "callIvComputed": None, "callOi": 50, "putIvComputed": 0.2, "putOi": 0}]
+        self.assertEqual(gamma_legs([(rows, 100.0, self.T_WEEK)], 100.0, R), [])
+        self.assertEqual(gamma_legs([(rows, 100.0, 0.0)], 100.0, R), [])
 
     def test_walls_stay_on_their_side_of_spot(self):
         # The biggest call and put gamma both sit at the money, below spot.
@@ -588,6 +653,7 @@ class Snapshot(unittest.TestCase):
         s = self.build()
         rows = s["strikes"]
         self.assertEqual(s["gammaFlip"], find_gamma_flip(rows, s["spot"]))
+        self.assertIn("zeroGamma", s)
         self.assertEqual((s["callWall"], s["putWall"]), find_walls(rows, s["spot"]))
         self.assertGreater(s["callWall"], s["spot"])
         self.assertLess(s["putWall"], s["spot"])

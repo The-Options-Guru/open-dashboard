@@ -11,8 +11,8 @@ from concurrent.futures import ThreadPoolExecutor
 from datetime import datetime, timezone
 
 from connectors.base import OptionChains, Quotes
-from .gex import compute_gex, estimate_effective_spot, merge_across_expirations
-from .levels import find_gamma_flip, find_walls
+from .gex import compute_gex, estimate_effective_spot, merge_across_expirations, years_to_expiry
+from .levels import find_gamma_flip, find_walls, find_zero_gamma, gamma_legs
 from .moves import atm_terms, expected_moves
 
 # How many expirations every refresh fetches. The heatmap shows the term
@@ -159,6 +159,11 @@ def build_snapshot(chains: OptionChains, quotes: Quotes, symbol: str, root: str,
 
     # Everything aggregate comes from the complete chain, before the trim.
     call_wall, put_wall = find_walls(rows, spot)
+    # Zero gamma reprices each expiration's own contracts, so it reads the
+    # per-expiration rows: the merged ones have no per-contract IV.
+    chosen = results if is_all else [match]
+    legs = gamma_legs([(r["rows"], r["spot"], years_to_expiry(r["expiration"], now)) for r in chosen],
+                      spot, risk_free_rate, terms["futures"])
     payload = {
         "asOf": now.astimezone(timezone.utc).isoformat(timespec="milliseconds").replace("+00:00", "Z"),
         "underlying": symbol,
@@ -170,6 +175,7 @@ def build_snapshot(chains: OptionChains, quotes: Quotes, symbol: str, root: str,
         # The last session's close, for the change on the day.
         "prevClose": quote.get("prevclose"),
         "gammaFlip": find_gamma_flip(rows, spot),
+        "zeroGamma": find_zero_gamma(legs, spot, terms["multiplier"]),
         "callWall": call_wall,
         "putWall": put_wall,
         # The straddle and IV at the money, and the daily and weekly moves (core/moves.py).

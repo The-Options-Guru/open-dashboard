@@ -85,7 +85,13 @@
         );
       }
     });
-    tile("Gamma flip", snap.gammaFlip !== null ? fmtNum(snap.gammaFlip, 1) : "none in range");
+    tile("Gamma flip", snap.gammaFlip !== null ? fmtNum(snap.gammaFlip, 1) : "none in range",
+      "nearest strike sign change");
+    // Older snapshots (stored history, remote data) have no zeroGamma.
+    if (snap.zeroGamma !== undefined) {
+      tile("Zero gamma", snap.zeroGamma !== null ? fmtNum(snap.zeroGamma, 1) : "none within ±10%",
+        "whole chain net GEX = 0");
+    }
     tile("Call wall", snap.callWall !== null ? fmtStrike(snap.callWall) : "n/a", "largest call γ ≥ spot");
     tile("Put wall", snap.putWall !== null ? fmtStrike(snap.putWall) : "n/a", "largest put γ ≤ spot");
     renderMoves(snap.moves || {}, tile);

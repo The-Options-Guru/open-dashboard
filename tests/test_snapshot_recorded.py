@@ -49,7 +49,7 @@ class RecordedSnapshot(unittest.TestCase):
         # Round-tripped through JSON, as the recording was, so floats compare exactly.
         snap = build_snapshot(self.replay, self.replay, "SPX", "SPXW", expiration, self.now, 0.05)
         # Fields added since the recording, tested in test_gex.py.
-        for added in ("moves", "prevClose", "exposures"):
+        for added in ("moves", "prevClose", "exposures", "zeroGamma"):
             snap.pop(added)
         for r in snap["strikes"]:
             for k in ADDED_ROW_FIELDS:
