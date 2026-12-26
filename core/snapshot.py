@@ -37,10 +37,14 @@ FETCH_WORKERS = 5
 EXPOSURE_POINT_FIELDS = ("dex", "dexAbs", "vanna", "vannaAbs", "charm", "charmAbs")
 
 # Contracts traded, and gamma weighted by it (flow GEX). The Flow tab shows
-# these; the GEX tab is served the snapshot without them (without_volume).
+# these; the GEX tab is served the snapshot without them (without_volume),
+# apart from the totals, which its tiles show beside the open-interest ones.
 VOLUME_STRIKE_FIELDS = ("callVolume", "putVolume", "callGexVolume", "putGexVolume")
 VOLUME_POINT_FIELDS = ("callVolume", "putVolume")
 VOLUME_TOTAL_FIELDS = ("totalGexVolume", "totalGexVolumeAbs")
+# DEX, vanna and charm by volume are kept as totals only (exposuresVolume):
+# no chart draws them by strike, so the stored rows go without.
+VOLUME_EXPOSURE_FIELDS = tuple(f"{side}{x}Volume" for side in ("call", "put") for x in ("Dex", "Vanna", "Charm"))
 
 
 class RefreshError(Exception):
@@ -193,7 +197,9 @@ def build_snapshot(chains: OptionChains, quotes: Quotes, symbol: str, root: str,
                           "net": sum(r[x] for r in rows),
                           "abs": sum(r[f"{x}Abs"] for r in rows)}
                       for x in ("dex", "vanna", "charm")},
-        "strikes": [_omit(r, VENDOR_STRIKE_FIELDS)
+        # The same weighted by the session's volume instead of open interest.
+        "exposuresVolume": {x: _volume_exposure(rows, x) for x in ("dex", "vanna", "charm")},
+        "strikes": [_omit(_drop(r, VOLUME_EXPOSURE_FIELDS), VENDOR_STRIKE_FIELDS)
                     for r in nearest_strikes(rows, spot, STORED_STRIKE_WINDOW)],
         "strikesAvailable": len(rows),
         "strikeWindow": STORED_STRIKE_WINDOW,
@@ -207,10 +213,22 @@ def build_snapshot(chains: OptionChains, quotes: Quotes, symbol: str, root: str,
     return payload
 
 
+def _volume_exposure(rows: list[dict], x: str) -> dict:
+    """One of `exposures` weighted by volume, signed as compute_gex signs it:
+    a put's delta is already negative, so DEX adds the sides; vanna and
+    charm are calls minus puts, as GEX."""
+    calls = [r[f"call{x.capitalize()}Volume"] for r in rows]
+    puts = [r[f"put{x.capitalize()}Volume"] for r in rows]
+    call, put = sum(calls), sum(puts)
+    return {"call": call, "put": put, "net": call + put if x == "dex" else call - put,
+            "abs": sum(map(abs, calls)) + sum(map(abs, puts))}
+
+
 def without_volume(snapshot: dict) -> dict:
-    """The snapshot as the GEX tab gets it: no volume or flow GEX, which
-    belong to the Flow tab (volume_view)."""
-    out = {k: v for k, v in snapshot.items() if k not in VOLUME_TOTAL_FIELDS}
+    """The snapshot as the GEX tab gets it: no volume or flow GEX by strike,
+    which belong to the Flow tab (volume_view). The totals stay, for the
+    tiles."""
+    out = dict(snapshot)
     if "strikes" in out:
         out["strikes"] = [_drop(r, VOLUME_STRIKE_FIELDS) for r in out["strikes"]]
     if "byExpiration" in out:

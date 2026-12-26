@@ -5,6 +5,9 @@
 //   const { window } = load("web/js/util.js");
 //   const util = window.OpenDashboard.util;
 //
+// A function among the files is called with the window at that point, to set
+// up what the next script expects.
+//
 // For code that needs a real DOM, test it in the app instead.
 "use strict";
 const fs = require("node:fs");
@@ -40,6 +43,7 @@ function load(...files) {
   window.document.defaultView = window;
   const context = vm.createContext(window);
   for (const f of files) {
+    if (typeof f === "function") { f(window); continue; }
     vm.runInContext(fs.readFileSync(path.join(REPO, f), "utf8"), context, { filename: f });
   }
   return { window };

@@ -528,7 +528,8 @@ class BundledRoutes(Temp):
         self.assertEqual(json.loads(res.body)["from"], "tradier")
 
     # Option volume and flow GEX are the Flow tab's: the GEX tab's routes
-    # serve the snapshot without them, the Flow tab's serve only them.
+    # serve the snapshot without them, apart from the flow GEX totals its GEX
+    # tile shows; the Flow tab's serve only them.
     SNAP = {
         "asOf": "2030-01-02T15:00:00.000Z", "underlying": "SPX", "optionRoot": "SPXW",
         "expiration": EXP, "spot": 100.0, "callWall": 105.0, "putWall": 95.0, "gammaFlip": 99.0,
@@ -543,11 +544,11 @@ class BundledRoutes(Temp):
         store._db.execute("INSERT INTO snapshots VALUES (?, ?, 'x', ?)",
                           (source, f"snapshot:SPX:SPXW:{EXP}", json.dumps(self.SNAP)))
 
-    def test_gex_snapshot_has_no_volume(self):
+    def test_gex_snapshot_has_volume_only_as_totals(self):
         store, ep = self.router("gex", {"option_chains": "tradier", "quotes": "tradier"})
         self.save_snap(store, "tradier")
         snap = json.loads(ep["/snapshot"](request(f"symbol=SPX&root=SPXW&expiration={EXP}")).body)
-        self.assertNotIn("totalGexVolume", snap)
+        self.assertEqual((snap["totalGexVolume"], snap["totalGexVolumeAbs"]), (2.0, 3.0))
         self.assertEqual(snap["strikes"], [{"strike": 100.0, "callOi": 7, "putOi": 8, "gexComputed": 1.0}])
         self.assertEqual(snap["byExpiration"][0]["points"],
                          [{"strike": 100.0, "gex": 1.0, "callOi": 7, "putOi": 8}])

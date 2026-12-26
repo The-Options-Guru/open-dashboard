@@ -71,19 +71,21 @@
       var cfg = metricConfig(key);
       var t = cfg.total(snap);
       var unit = key === "gex" ? undefined : cfg.unit;
+      var shown;
       if (typeof t === "object" && t !== null) {
-        tile(
+        shown = tile(
           cfg.noun + " (split)",
           fmtCompact(t.call, { prefix: "$" }) + " / " + fmtCompact(t.put, { prefix: "$" }),
           "calls / puts" + (unit ? " · " + unit : "")
         );
       } else {
-        tile(
+        shown = tile(
           (S.gexMode === "abs" ? "Total " : "Net ") + cfg.noun,
           t === null || t === undefined ? "n/a" : fmtCompact(t, { prefix: "$", forceSign: S.gexMode !== "abs" }),
           unit
         );
       }
+      if (t !== null && t !== undefined) addVolume(shown, key, snap);
     });
     tile("Gamma flip", snap.gammaFlip !== null ? fmtNum(snap.gammaFlip, 1) : "none in range",
       "nearest strike sign change");
@@ -106,6 +108,33 @@
       ageTile.classList.add("stale");
       ageTile.title = "Older than " + STALE_WARNING_MS / 60000 + " minutes during market hours: refreshes are failing";
     }
+  }
+
+  // A tile's two figures, "+$1.62B OI" and under it "+$1.02B vol": the same
+  // total weighted by open interest and by the session's volume, in the same
+  // Sides mode. Data from an older version (stored history, another
+  // computer) lacks some volume totals: OI alone then.
+  function addVolume(t, key, snap) {
+    var value = t.children[1];
+    value.appendChild(el("span", "chg", "OI"));
+    var v = volumeTotals(key, snap);
+    if (!v) return;
+    var money = { prefix: "$" };
+    var vol = el("div", null, S.gexMode === "abs" ? fmtCompact(v.abs, money)
+      : S.gexMode === "split" ? fmtCompact(v.call, money) + " / " + fmtCompact(v.put, money)
+      : fmtCompact(v.net, { prefix: "$", forceSign: true }));
+    vol.appendChild(el("span", "chg", "vol"));
+    value.appendChild(vol);
+    var greek = { gex: "gamma", dex: "delta" }[key] || key;
+    t.title = "OI: " + greek + " × open interest. Vol: " + greek + " × contracts traded this session, " +
+      "which shows where activity is, not who holds what.";
+  }
+
+  function volumeTotals(key, snap) {
+    if (key !== "gex") return (snap.exposuresVolume && snap.exposuresVolume[key]) || null;
+    var n = snap.totalGexVolume, a = snap.totalGexVolumeAbs;
+    if (n === null || n === undefined || a === null || a === undefined) return null;
+    return { net: n, abs: a, call: (a + n) / 2, put: (a - n) / 2 };
   }
 
   // The ATM straddle and IV of the selected expiration (the nearest with

@@ -117,7 +117,8 @@ def _empty_row(strike: float) -> dict:
         "callGexComputed": 0.0, "putGexComputed": 0.0,
         "callGexVolume": 0.0, "putGexVolume": 0.0,
         "callDelta": None, "putDelta": None,
-        **{f"{side}{x}": 0.0 for side in ("call", "put") for x in ("Dex", "Vanna", "Charm")},
+        **{f"{side}{x}{by}": 0.0 for side in ("call", "put") for x in ("Dex", "Vanna", "Charm")
+           for by in ("", "Volume")},
         **{f"{x}{y}": 0.0 for x in ("dex", "vanna", "charm") for y in ("", "Abs")},
     }
 
@@ -187,6 +188,7 @@ def compute_gex(contracts: list[dict], spot: float, expiration: str,
     Flow GEX (callGexVolume/putGexVolume) is the same gamma weighted by session
     volume instead of open interest, because OI settles once overnight. It
     measures where activity concentrated, not position: volume is turnover.
+    DEX, vanna and charm have the same per side (callDexVolume and so on).
 
     `spot` is the forward the chain prices off (estimate_effective_spot);
     for options on a future (`futures`), the future.
@@ -242,11 +244,11 @@ def compute_gex(contracts: list[dict], spot: float, expiration: str,
             if g is None:
                 continue
             delta, vanna, charm = g
-            oi = r[f"{side}Oi"]
             r[f"{side}Delta"] = delta
-            r[f"{side}Dex"] = delta * oi * per_delta
-            r[f"{side}Vanna"] = vanna * 0.01 * oi * per_delta      # per point of IV
-            r[f"{side}Charm"] = charm / 365 * oi * per_delta       # per day
+            for by, held in (("", r[f"{side}Oi"]), ("Volume", r[f"{side}Volume"])):
+                r[f"{side}Dex{by}"] = delta * held * per_delta
+                r[f"{side}Vanna{by}"] = vanna * 0.01 * held * per_delta   # per point of IV
+                r[f"{side}Charm{by}"] = charm / 365 * held * per_delta    # per day
         r["dex"] = r["callDex"] + r["putDex"]                  # puts' delta is already negative
         r["dexAbs"] = abs(r["callDex"]) + abs(r["putDex"])
         for x in ("Vanna", "Charm"):
@@ -266,7 +268,9 @@ def compute_gex(contracts: list[dict], spot: float, expiration: str,
 _ADDITIVE = ("callOi", "putOi", "callVolume", "putVolume", "gexComputed", "gexComputedAbs",
              "callGexComputed", "putGexComputed", "callGexVolume", "putGexVolume",
              "callDex", "putDex", "dex", "dexAbs", "callVanna", "putVanna", "vanna", "vannaAbs",
-             "callCharm", "putCharm", "charm", "charmAbs")
+             "callCharm", "putCharm", "charm", "charmAbs",
+             "callDexVolume", "putDexVolume", "callVannaVolume", "putVannaVolume",
+             "callCharmVolume", "putCharmVolume")
 
 
 def merge_across_expirations(rows_by_expiration: list[list[dict]]) -> list[dict]:

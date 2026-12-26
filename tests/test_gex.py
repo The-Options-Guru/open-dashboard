@@ -202,6 +202,18 @@ class Gex(unittest.TestCase):
             self.assertAlmostEqual(r[x], c - p)
             self.assertAlmostEqual(r[x + "Abs"], abs(c) + abs(p))
 
+    def test_volume_weighted_exposures_use_the_same_greeks(self):
+        t = years_to_expiry("2030-01-25", NOW)
+        (r,) = compute_gex([contract(100, "call", oi=10, volume=40, t=t), contract(100, "put", oi=0, volume=5, t=t)],
+                           100.0, "2030-01-25", R, NOW)
+        for x in ("Dex", "Vanna", "Charm"):
+            self.assertAlmostEqual(r[f"call{x}Volume"], r[f"call{x}"] * 4)
+            self.assertEqual(r[f"put{x}"], 0.0)          # traded today, nothing held yet
+        sigma = r["putIvComputed"]
+        self.assertAlmostEqual(r["putDexVolume"], r["putDelta"] * 5 * 100 * 100.0)
+        self.assertAlmostEqual(r["putVannaVolume"], bs_vanna(100.0, 100, t, R, sigma) * 0.01 * 5 * 100 * 100.0)
+        self.assertAlmostEqual(r["putCharmVolume"], bs_charm(100.0, 100, t, R, sigma) / 365 * 5 * 100 * 100.0)
+
     def test_unpriced_contracts_add_no_exposure(self):
         (r,) = compute_gex([contract(100, "call", oi=10, bid=None, ask=None)], 100.0, EXP, R, NOW)
         self.assertEqual((r["dex"], r["vanna"], r["charm"], r["callDelta"]), (0.0, 0.0, 0.0, None))
@@ -682,11 +694,28 @@ class Snapshot(unittest.TestCase):
         self.assertAlmostEqual(both["totalGexComputed"],
                                one["totalGexComputed"] + nxt["totalGexComputed"])
 
+    def test_volume_exposures_match_open_interests_when_the_counts_do(self):
+        # Volume set to each contract's open interest: every total must come
+        # out the same, signs included, for one expiration and for all.
+        class Same(FakeVendor):
+            def chain(self, symbol, expiration):
+                return [{**c, "volume": c["open_interest"]} for c in super().chain(symbol, expiration)]
+
+        v = Same()
+        for expiration in (EXP, "2030-01-25", "ALL"):
+            s = build_snapshot(v, v, "XYZ", "XYZW", expiration, NOW, R)
+            for x, e in s["exposures"].items():
+                self.assertNotEqual(e["net"], 0)
+                for k, value in e.items():
+                    self.assertAlmostEqual(s["exposuresVolume"][x][k], value, delta=abs(e["abs"]) * 1e-9)
+            self.assertNotIn("callDexVolume", s["strikes"][0])
+
     def test_exposure_totals_come_from_the_whole_chain(self):
         full = self.build(expiration="2030-01-25")
         with mock.patch.object(snapshot, "STORED_STRIKE_WINDOW", 4):
             trimmed = self.build(expiration="2030-01-25")
         self.assertEqual(trimmed["exposures"], full["exposures"])
+        self.assertEqual(trimmed["exposuresVolume"], full["exposuresVolume"])
         for x, e in full["exposures"].items():
             self.assertAlmostEqual(e["net"], sum(r[x] for r in full["strikes"]))
             self.assertAlmostEqual(e["call"], sum(r["call" + x.capitalize()] for r in full["strikes"]))
