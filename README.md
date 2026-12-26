@@ -101,26 +101,33 @@ and data, and the app can update itself from its About tab.
 ### Run from source
 
 For anyone who wants to tinker: everything the installers ship is in this
-repository. You need [Git](https://git-scm.com/downloads) and Python 3.11 or
-newer ([python.org](https://www.python.org/downloads/); 3.12 on Linux).
-Check with `python --version` (`python3 --version` on a Mac or Linux).
+repository. You need [Git](https://git-scm.com/downloads) and
+[Python](https://www.python.org/downloads/). The app is built and tested on
+Python 3.11 (3.12 on Linux). On Windows any recent Python will do to start
+with: the steps fetch 3.11 themselves. On a Mac install 3.11; on Linux use
+the system's 3.12. Check with `python3 --version`.
 
 The packages go into a virtual environment, a `.venv` folder inside the
 project, so nothing is installed into your system's Python. Copy the block
 for your system into a terminal, one line at a time.
 
-**Windows** (PowerShell or Command Prompt):
+**Windows** (PowerShell or Command Prompt). [uv](https://docs.astral.sh/uv/)
+downloads a Python 3.11 of its own for the app; the Python you have is left
+as it is:
 
 ```
 git clone https://github.com/The-Options-Guru/open-dashboard.git
 cd open-dashboard
-python -m venv .venv
-.venv\Scripts\pip install --no-deps -r requirements-lock.txt
+python -m pip install uv
+python -m uv python install 3.11
+python -m uv venv --python 3.11 .venv
+python -m uv pip install --python .venv --no-deps -r requirements-lock.txt
 .venv\Scripts\python -m server
 ```
 
-If `python --version` shows something older than 3.11 but 3.11 is installed,
-make the environment with `py -3.11 -m venv .venv` instead.
+If something goes wrong, check that the terminal is in the `open-dashboard`
+folder, delete the `.venv` folder inside it, and run the block again from
+`python -m pip install uv`. Your settings and data aren't in `.venv`.
 
 **Mac** (Terminal):
 
@@ -157,13 +164,14 @@ Good to know:
   with looser versions: it works, but you may get newer, untested ones.
 - **No need to activate the environment.** `.venv\Scripts\python` (Windows)
   or `.venv/bin/python` uses it directly. If you'd rather activate it
-  (`.venv\Scripts\activate`, or `source .venv/bin/activate`), plain `pip`
-  and `python` then mean the environment's.
-- **Updating:** `git pull`, then the `pip install` line again, in case the
-  lock file changed.
+  (`.venv\Scripts\activate`, or `source .venv/bin/activate`), plain `python`
+  then means the environment's.
+- **Updating:** `git pull`, then the line that installs from the lock file
+  again, in case it changed.
 
-The tests: `.venv\Scripts\pip install pytest httpx` (or `.venv/bin/pip`),
-then `.venv\Scripts\python -m pytest` (Node runs the page's JavaScript tests
+The tests: `python -m uv pip install --python .venv pytest httpx` on Windows,
+`.venv/bin/pip install pytest httpx` on a Mac or Linux, then
+`.venv\Scripts\python -m pytest` or `.venv/bin/python -m pytest` (Node runs the page's JavaScript tests
 when it's installed). Your own installer:
 `python packaging/build.py --installer`, on the system it's for. Adding a tab
 or a data source: [docs/writing-a-module.md](docs/writing-a-module.md) and
