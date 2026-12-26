@@ -96,6 +96,14 @@
     }
     tile("Call wall", snap.callWall !== null ? fmtStrike(snap.callWall) : "n/a", "largest call γ ≥ spot");
     tile("Put wall", snap.putWall !== null ? fmtStrike(snap.putWall) : "n/a", "largest put γ ≤ spot");
+    // Older snapshots have no topVolume.
+    if (snap.topVolume) {
+      // One scale for both, so a call bar and a put bar compare.
+      var most = Math.max.apply(null, snap.topVolume.call.concat(snap.topVolume.put)
+        .map(function (r) { return r.volume; }).concat(1));
+      statRow.appendChild(topVolumeTile("call", snap.topVolume.call, most));
+      statRow.appendChild(topVolumeTile("put", snap.topVolume.put, most));
+    }
     renderMoves(snap.moves || {}, tile);
     var ageDelta =
       snap.expiration === "ALL"
@@ -108,6 +116,26 @@
       ageTile.classList.add("stale");
       ageTile.title = "Older than " + STALE_WARNING_MS / 60000 + " minutes during market hours: refreshes are failing";
     }
+  }
+
+  // The five busiest strikes of one side: strike, a bar, contracts traded.
+  // Small type (.tv-row in app.css), about as tall as the GEX tile.
+  function topVolumeTile(side, rows, most) {
+    var t = el("div", "stat-tile top-volume " + side);
+    t.appendChild(el("div", "label", "Top " + side + " volume"));
+    rows.forEach(function (r) {
+      var line = el("div", "tv-row");
+      line.title = fmtStrike(r.strike) + " " + side + ": " + fmtNum(r.volume, 0) + " contracts traded this session";
+      line.appendChild(el("span", "tv-strike", fmtStrike(r.strike)));
+      var track = el("span", "tv-track"), bar = el("span", "tv-bar");
+      bar.style.width = (r.volume / most * 100).toFixed(1) + "%";
+      track.appendChild(bar);
+      line.appendChild(track);
+      line.appendChild(el("span", "tv-count", fmtCompact(r.volume)));
+      t.appendChild(line);
+    });
+    if (!rows.length) t.appendChild(el("div", "delta", "none traded"));
+    return t;
   }
 
   // A tile's two figures, "+$1.62B OI" and under it "+$1.02B vol": the same

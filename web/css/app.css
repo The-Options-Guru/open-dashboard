@@ -400,6 +400,14 @@ header h1 { font-size: 20px; margin: 0 0 2px; }
 .stat-tile .value .chg.down { color: var(--bear); }
 /* Snapshot age past the refresh age in market hours (modules/gex/web/dashboard.js). */
 .stat-tile.stale { box-shadow: inset 3px 0 0 var(--warning); }
+/* The busiest call and put strikes: strike, bar, contracts (modules/gex/web/strikes.js). */
+.tv-row { display: grid; grid-template-columns: 3.6em 1fr 3.8em; gap: 8px; align-items: center;
+  font-size: 12px; line-height: 1.5; font-variant-numeric: tabular-nums; }
+.tv-strike { font-weight: 600; }
+.tv-track { height: 6px; }
+.tv-bar { display: block; height: 100%; min-width: 2px; border-radius: 0 3px 3px 0; background: var(--pos); }
+.top-volume.put .tv-bar { background: var(--neg); }
+.tv-count { text-align: right; color: var(--text-secondary); }
 
 .filter-row {
   display: flex;

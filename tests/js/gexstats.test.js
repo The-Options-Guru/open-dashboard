@@ -33,7 +33,7 @@ function gexTile(mode, snap) {
   // An element's own text and its children's, as it reads on the page.
   const read = (e) => [e.textContent, ...e.children.map(read)].filter(Boolean).join(" ");
   const tiles = row.children.map((t) => t.children.map(read));
-  return { texts: tiles[1], four: tiles.slice(1, 5) };
+  return { texts: tiles[1], four: tiles.slice(1, 5), row };
 }
 
 const VOL = { totalGexVolume: -1e9, totalGexVolumeAbs: 5e9 };
@@ -61,4 +61,17 @@ test("a snapshot without volume totals shows OI alone", () => {
   assert.deepEqual(gexTile("net", {}).texts, ["Net GEX", "+$2.00B OI"]);
   // Volume GEX is older than the other three: a stored snapshot can have it alone.
   assert.deepEqual(gexTile("net", VOL).four[1], ["Net DEX", "+$1.00M OI", "unit"]);
+});
+
+test("the busiest strikes: calls and puts on one scale, none for an older snapshot", () => {
+  const topVolume = { call: [{ strike: 6900, volume: 200000 }, { strike: 6910, volume: 50000 }], put: [{ strike: 6850, volume: 100000 }] };
+  const cards = (snap) => gexTile("net", snap).row.children.filter((t) => t.className.includes("top-volume"));
+  const [call, put] = cards({ topVolume });
+  const lines = (t) => t.children.slice(1).map((l) =>
+    [l.children[0].textContent, l.children[1].children[0].style.width, l.children[2].textContent]);
+  assert.equal(call.children[0].textContent, "Top call volume");
+  assert.deepEqual(lines(call), [["6900", "100.0%", "200.0K"], ["6910", "25.0%", "50.0K"]]);
+  assert.deepEqual(lines(put), [["6850", "50.0%", "100.0K"]]);
+  assert.equal(cards({ topVolume: { call: [], put: [] } })[0].children[1].textContent, "none traded");
+  assert.equal(cards({}).length, 0);
 });

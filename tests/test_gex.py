@@ -710,6 +710,28 @@ class Snapshot(unittest.TestCase):
                     self.assertAlmostEqual(s["exposuresVolume"][x][k], value, delta=abs(e["abs"]) * 1e-9)
             self.assertNotIn("callDexVolume", s["strikes"][0])
 
+    def test_top_volume_is_each_sides_five_busiest_strikes(self):
+        traded = {EXP: {("call", 110): 900, ("call", 100): 50, ("call", 102): 50, ("call", 104): 70,
+                        ("call", 106): 60, ("call", 98): 10, ("put", 90): 30},
+                  "2030-01-25": {("call", 98): 500, ("put", 92): 40}}
+
+        class Traded(FakeVendor):
+            def chain(self, symbol, expiration):
+                return [{**c, "volume": traded[expiration].get((c["right"], c["strike"]), 0)}
+                        for c in super().chain(symbol, expiration)]
+
+        def top(expiration):
+            t = build_snapshot(v, v, "XYZ", "XYZW", expiration, NOW, R)["topVolume"]
+            return {side: [(r["strike"], r["volume"]) for r in t[side]] for side in t}
+
+        v = Traded()
+        with mock.patch.object(snapshot, "STORED_STRIKE_WINDOW", 4):   # 110 is outside it, and still first
+            self.assertEqual(top(EXP), {"call": [(110, 900), (104, 70), (106, 60), (100, 50), (102, 50)],
+                                        "put": [(90, 30)]})
+            # All expirations: a strike's volume adds up across them.
+            self.assertEqual(top("ALL")["call"][:2], [(110, 900), (98, 510)])
+            self.assertEqual(top("ALL")["put"], [(92, 40), (90, 30)])
+
     def test_exposure_totals_come_from_the_whole_chain(self):
         full = self.build(expiration="2030-01-25")
         with mock.patch.object(snapshot, "STORED_STRIKE_WINDOW", 4):

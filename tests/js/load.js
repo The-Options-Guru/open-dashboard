@@ -18,7 +18,7 @@ const REPO = path.resolve(__dirname, "..", "..");
 
 function element(tag, ns) {
   const e = {
-    tagName: tag, namespaceURI: ns || null, className: "", textContent: "", attributes: {}, children: [],
+    tagName: tag, namespaceURI: ns || null, className: "", textContent: "", style: {}, attributes: {}, children: [],
     setAttribute(k, v) { this.attributes[k] = String(v); },
     getAttribute(k) { return k in this.attributes ? this.attributes[k] : null; },
     appendChild(c) { this.children.push(c); return c; },

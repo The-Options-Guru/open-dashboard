@@ -199,6 +199,8 @@ def build_snapshot(chains: OptionChains, quotes: Quotes, symbol: str, root: str,
                       for x in ("dex", "vanna", "charm")},
         # The same weighted by the session's volume instead of open interest.
         "exposuresVolume": {x: _volume_exposure(rows, x) for x in ("dex", "vanna", "charm")},
+        # The busiest strikes of each side, most traded first, whole chain.
+        "topVolume": {side: _top_volume(rows, side) for side in ("call", "put")},
         "strikes": [_omit(_drop(r, VOLUME_EXPOSURE_FIELDS), VENDOR_STRIKE_FIELDS)
                     for r in nearest_strikes(rows, spot, STORED_STRIKE_WINDOW)],
         "strikesAvailable": len(rows),
@@ -211,6 +213,14 @@ def build_snapshot(chains: OptionChains, quotes: Quotes, symbol: str, root: str,
         } for e in by_expiration],
     }
     return payload
+
+
+def _top_volume(rows: list[dict], side: str, count: int = 5) -> list[dict]:
+    """The `count` strikes with the most of one side's contracts traded this
+    session; only strikes that traded."""
+    traded = [r for r in rows if r[f"{side}Volume"] > 0]
+    return [{"strike": r["strike"], "volume": r[f"{side}Volume"]}
+            for r in sorted(traded, key=lambda r: (-r[f"{side}Volume"], r["strike"]))[:count]]
 
 
 def _volume_exposure(rows: list[dict], x: str) -> dict:
